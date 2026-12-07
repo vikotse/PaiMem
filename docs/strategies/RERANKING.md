@@ -85,7 +85,7 @@ Use `device="cpu"` for CPU inference. Run `setup_env.sh` to prepare dependencies
 | `reranker.vllm.batch_size` | `128` | Documents per HTTP `/score` request |
 | `reranker.vllm.timeout` | `120` | Per-request timeout in seconds |
 
-With small-to-big enabled, scoring text includes the preceding and following positions in the retrieval sequence when they belong to the same session. This scoring window is independent of final output expansion. Reranker scores order the candidates and optionally filter seeds before MemPursuit and context packing.
+With small-to-big enabled, scoring text includes one position before and after each candidate in the input fragment order, including only chunks from the same session. The SQLite service supplies stored fragments in insertion order. This scoring window is independent of final output expansion. Reranker scores order the candidates and optionally filter seeds before MemPursuit and context packing.
 
 For vLLM, batches are sent sequentially. With 200 candidates and `batch_size=128`, the client sends two requests containing 128 and 72 documents. This setting does not specify vLLM's internal GPU batch size. Request failures propagate without automatic retries, candidate omission, or a local-backend fallback.
 

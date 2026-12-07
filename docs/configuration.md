@@ -33,6 +33,12 @@ unset config_exports
 
 `--shell` emits safely quoted exports **including credentials**; capture it as above, do not print or log it. TOML itself is data and is never executed as shell code.
 
+## Changing embedding models
+
+When switching embedding models, set `service.db_path` to a new path, such as `artifacts/memory-bge-m3.db`, and re-ingest the original conversations. Existing vectors are not converted automatically. The new database starts empty; the original database is preserved. Changing only API keys, batch size or RPM/TPM does not require a new database.
+
+The compatibility check also tracks the embedding backend, remote `base_url`, local model path, query prefix and ingestion context (`context.messages`). Changes to these fields can block reuse of a populated database. It cannot detect changed weights behind an unchanged model name or path; use a new database when replacing those weights as well.
+
 ## Search result limit
 
 `service.search_max_top_k` (environment override: `MEMORY_SEARCH_MAX_TOP_K`) must be a positive integer. Its default is `100`; operators can configure a lower or higher limit. `/search` accepts positive integer `top_k` values and uses `min(service.search_max_top_k, top_k)` as the effective retrieval budget. Requests above the configured limit are capped; zero and negative values return 422.
@@ -107,6 +113,22 @@ Reranking candidates, input token budget, score threshold and context switch rem
 No repeated exports or environment activation are required. PaiMem dependencies are installed from `uv.lock` into `.venv`; vLLM uses its separate configured environment. Preparation can be rerun. Startup performs no package installation. Model preparation must finish before starting the service.
 
 All three scripts support `--config configs/experiment.local.toml`. See [vLLM deployment](vllm.md) for separate hosts.
+
+Use `--only` to prepare one environment:
+
+```bash
+bash scripts/setup_env.sh --only service
+bash scripts/setup_env.sh --only vllm
+```
+
+To select download mirrors before setup, for example:
+
+```bash
+export UV_DEFAULT_INDEX="https://pypi.tuna.tsinghua.edu.cn/simple"
+export HF_ENDPOINT="https://hf-mirror.com"
+```
+
+These select the Python package index and model download endpoint; they do not override fixed download URLs in the lockfile or download sources for uv, Python or templates. Remote embedding does not download an embedding model. Local reranker preparation downloads the selected model and prepares its template when required.
 
 Optional mirrors are configured in `[environment]`. An exported `HF_ENDPOINT` takes precedence over `environment.hf_endpoint`. An explicitly configured endpoint bypasses probing and automatic fallback. When neither is set, model preparation probes `https://huggingface.co` (5-second connection timeout, 10-second total timeout), uses it on success, and otherwise selects `https://hf-mirror.com`. The selected endpoint is reused for subsequent downloads in that setup process. Reusing existing model directories requires no probe. The templates leave `hf_endpoint` commented out to enable this behavior; uncomment it to choose an endpoint explicitly. The standard [uv installer](https://docs.astral.sh/uv/getting-started/installation/) is used when uv is absent. To start from the baseline, copy `configs/baseline.toml` to a **new** `*.local.toml`, fill its active credentials, and pass that same path to preparation and startup.
 
@@ -243,6 +265,24 @@ timeout = 30
 
 Model connection and extraction parameters take effect at startup. Runtime `long_question_enabled` can be changed through `/config` only if an extractor was configured at startup; otherwise enable the strategy in TOML and restart. Diagnostic retrieval traces include application/fallback status and the temporary evidence count.
 
+## API conventions
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Health and memory counts; no authentication |
+| POST | `/add` | Synchronous ingestion; searchable immediately after success |
+| POST | `/search` | Retrieve by `user_id`; positive `top_k`, capped by `service.search_max_top_k` (default 100) |
+| GET | `/config` | Inspect effective settings without exposing keys |
+| POST | `/config` | Update supported runtime switches and parameters |
+| POST | `/clear` | Clear the entire dedicated memory database; authentication required |
+| GET | `/docs` | Generated OpenAPI documentation |
+
+Protected endpoints accept `X-Api-Key`, `Authorization: Bearer <key>`, or `Authorization: Token <key>`. Use the value of `service.api_key`. Management endpoints require this key even when `ALLOW_UNAUTHENTICATED=true`.
+
+Add returns `success/request_id/user_id/session_id`. Repeating a request_id with identical content is idempotent; different content returns HTTP 409. The optional message `timestamp` uses Unix milliseconds.
+
+Search returns `{"data":[{"id":"...","content":"...","score":0.8,"created_at":"..."}]}` and accepts `options` for multiple-choice questions. Preserve the returned order when using MemPursuit or rank fusion; do not sort again by score. See [search result limits](#search-result-limit). Set `include_recall_queue: true` to include diagnostic queue sources; file output has separate [diagnostic directory requirements](#diagnostic-output-directory).
+
 ## Runtime configuration and management endpoints
 
 GET `/config` returns current values. POST `/config` accepts only fields declared in `ConfigPatch`, listed in `/docs`. Runtime changes are not written back to TOML; restarting reloads startup configuration. Startup settings and runtime switches are not interchangeable.
@@ -250,9 +290,21 @@ GET `/config` returns current values. POST `/config` accepts only fields declare
 GET/POST `/config` and `/clear` require the service API key, including when `ALLOW_UNAUTHENTICATED=true`. Supply `[service].api_key` through `X-Api-Key` or `Authorization: Bearer`.
 
 ```bash
+export MEMORY_BASE_URL='http://127.0.0.1:8000'
+export MEMORY_API_KEY='YOUR_MEMORY_SERVICE_KEY'
+
 curl --fail "$MEMORY_BASE_URL/config" -H "X-Api-Key: $MEMORY_API_KEY"
 curl --fail "$MEMORY_BASE_URL/config" -H "X-Api-Key: $MEMORY_API_KEY" -H 'Content-Type: application/json' \
   -d '{"rank_fusion_enabled":false,"mempursuit_enabled":false}'
+```
+
+### Clear the memory database
+
+`POST /clear` removes all users' memories and request records from the service's database. Run this separately when intentionally resetting a dedicated instance; it is not limited to the demo user. Do not clear a database while resuming an evaluation run, because completed ingestion checkpoints would skip deleted data.
+
+```bash
+curl --fail -X POST "$MEMORY_BASE_URL/clear" \
+  -H "X-Api-Key: $MEMORY_API_KEY"
 ```
 
 ## Algorithm documentation

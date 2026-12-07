@@ -4,6 +4,56 @@
 
 Run all commands from the PaiMem repository root. Configure models and start a dedicated evaluation memory service as described in the README. Data, model weights, and generated results are not distributed with this repository.
 
+## Reported results and evaluation profiles
+
+The README reports a local comparison on the full LoCoMo-refined dataset: Evidence Recall@100 is 91.51% for our small2big variant of InvMem and 97.24% for PaiMem. Both use `BAAI/bge-small-en-v1.5`, `top_k=100`, and similar returned text lengths. The aggregate includes samples used during tuning and configuration selection; evidence recall measures retrieval coverage, not answer accuracy.
+
+| Purpose | Embedding configuration | Evaluation scope |
+|---|---|---|
+| Default quick start | Remote API, example model `text-embedding-v4` | Starts the service with the default strategy profile |
+| Reported local recall comparison | Local `BAAI/bge-small-en-v1.5` | Full LoCoMo-refined, Evidence Recall@100 |
+
+The sections below describe how to configure and run retrieval and end-to-end evaluations. Record the model and code revisions, strategy settings, and data used; see [reproducibility records](#6-reproducibility-records).
+
+### Set up a local embedding evaluation
+
+Create a separate configuration, then edit its existing fields:
+
+```bash
+cp -n configs/default.toml configs/recall.local.toml
+```
+
+| Field | Setting |
+|---|---|
+| `service.api_key` | Choose the evaluation service key |
+| `service.db_path` | A new database, for example `artifacts/recall-paimem.db` |
+| `service.search_max_top_k` | At least `100` for Recall@100 |
+| `embedding.backend` | `"local"` |
+| `embedding.local.repo_id`, `model_path` | `"BAAI/bge-small-en-v1.5"`, `"models/bge-small-en-v1.5"` (already supplied) |
+| `embedding.local.device` | A device available on the host: `"cuda:0"`, `"cpu"` or `"mps"` |
+| `embedding.local.revision` | Pin and record the model commit used in the experiment |
+| `reranker.vllm.api_key` | Fill the server key, or explicitly use `""` when server authentication is disabled |
+
+For the default local vLLM deployment, use a compatible Linux NVIDIA GPU host and start both services with the same configuration:
+
+```bash
+bash scripts/setup_env.sh --config configs/recall.local.toml
+# Terminal 1: keep vLLM running and wait until it is ready.
+bash scripts/start_vllm.sh --config configs/recall.local.toml
+```
+
+```bash
+# Terminal 2
+bash start_svr.sh --config configs/recall.local.toml --check
+bash start_svr.sh --config configs/recall.local.toml
+```
+
+For an existing reranker, configure [remote vLLM deployment](vllm.md#2-configure-the-memory-host) in this same file. Existing environment exports still override TOML; see [configuration precedence](configuration.md#file-selection-and-overrides). Re-using a downloaded model directory requires checking its actual revision as well.
+
+Use a separate configuration and database for the baseline. Match embedding revisions, data and retrieval budgets, and record returned text lengths. The `configs/baseline.toml` preset combines dense and BM25 retrieval with RRF, with reranking and MemPursuit disabled. The `configs/default.toml` preset enables context-aware reranking and MemPursuit. Select and adjust the preset to match the strategies being compared; see the [profile comparison](configuration.md#two-profiles).
+
+Continue with data preparation below, then use the service URL and matching key in the recall or end-to-end commands.
+
 ## 1. Obtain the external evaluator and data
 
 ```bash
