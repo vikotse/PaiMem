@@ -36,7 +36,7 @@ small2big_enabled = true
 | `ridge` | `1e-10` | Finite, nonnegative regularization | Startup only |
 | `small2big_enabled` | `true` | Encode candidates with adjacent same-session chunks | `mempursuit_small2big_enabled` |
 
-Context expansion considers one position before and after each candidate in the retrieval sequence, including only chunks from the same session. This window is separate from `context.result_window`, which controls output expansion. Query-time candidate vectors change; stored vectors are unchanged.
+Context expansion considers one position before and after each candidate in the input fragment order, including only chunks from the same session. The SQLite service supplies stored fragments in insertion order. This window is separate from `context.result_window`, which controls output expansion. Query-time candidate vectors change; stored vectors are unchanged.
 
 Environment variables can override TOML; mappings appear in the configuration comments. After editing the configuration, run:
 

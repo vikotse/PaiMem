@@ -33,6 +33,12 @@ unset config_exports
 
 `--shell` 输出经过转义的 export，**包含凭据**，仅按上述方式捕获使用，不要打印或记录。TOML 本身是数据，不作为 Shell 代码执行。
 
+## 更换 embedding 模型
+
+更换 embedding 模型时，将 `service.db_path` 设置为新路径，例如 `artifacts/memory-bge-m3.db`，并重新写入原始对话。已有向量不会自动转换；新数据库初始为空，原数据库保留不变。仅修改 API key、批量大小或 RPM/TPM 无需换库。
+
+兼容性检查还记录 embedding 后端、远程 `base_url`、本地模型路径、query prefix 及入库上下文配置（`context.messages`）。修改这些字段可能阻止复用非空数据库。检查无法识别同名模型或同一路径下的权重变化；替换这些权重时也应使用新数据库。
+
 ## 搜索返回上限
 
 `service.search_max_top_k`（环境变量覆盖：`MEMORY_SEARCH_MAX_TOP_K`）必须为正整数，默认 `100`，可根据部署需要调低或调高。`/search` 接受正整数 `top_k`，实际检索条数上限为 `min(service.search_max_top_k, top_k)`。请求值超过配置上限时按上限处理；零和负数返回 422。
@@ -107,6 +113,22 @@ query_prefix = "auto" # 保留模型默认；空字符串明确关闭前缀
 无需重复 export 或激活环境。PaiMem 按 `uv.lock` 安装到 `.venv`；vLLM 使用配置中指定的独立环境。环境准备可重复执行；启动脚本不安装依赖。模型准备需先于记忆服务启动。
 
 三个脚本均支持 `--config configs/experiment.local.toml`。分机器部署见 [vLLM 部署文档](vllm.zh-CN.md)。
+
+仅需准备单项环境时，使用 `--only`：
+
+```bash
+bash scripts/setup_env.sh --only service
+bash scripts/setup_env.sh --only vllm
+```
+
+运行准备命令前，可配置下载镜像，例如：
+
+```bash
+export UV_DEFAULT_INDEX="https://pypi.tuna.tsinghua.edu.cn/simple"
+export HF_ENDPOINT="https://hf-mirror.com"
+```
+
+两者分别指定 Python 包索引和模型下载地址，不覆盖锁文件中的固定下载地址或 uv、Python、模板的下载来源。远程 embedding 不下载嵌入模型；本地重排环境准备会下载所选模型，并按需准备模板。
 
 可选镜像位于 `[environment]`。已导出的 `HF_ENDPOINT` 优先于 `environment.hf_endpoint`；显式配置后不探测、不自动切换。两者都未设置时，模型准备会探测 `https://huggingface.co`（连接超时 5 秒，总超时 10 秒），成功则使用官方端点，失败则选择 `https://hf-mirror.com`。同一次准备进程中的后续下载复用该选择；复用已有模型目录时不探测。模板将 `hf_endpoint` 保留为注释示例，取消注释即可显式指定端点。
 
@@ -245,6 +267,24 @@ timeout = 30
 
 模型连接和提取参数在启动时生效。只有启动时已配置提取器，才能通过 `/config` 修改运行时开关 `long_question_enabled`；否则需在 TOML 中启用后重启。检索诊断包含生效/回退状态与临时证据数量。
 
+## 接口约定
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/health` | 服务健康及记忆数量，无须鉴权 |
+| POST | `/add` | 同步写入，成功后立即可检索 |
+| POST | `/search` | 按 `user_id` 检索，`top_k` 为正整数，受 `service.search_max_top_k` 限制（默认 100） |
+| GET | `/config` | 查看生效配置，不返回密钥 |
+| POST | `/config` | 更新受支持的运行时开关和参数 |
+| POST | `/clear` | 清空整个专用记忆数据库，需鉴权 |
+| GET | `/docs` | 自动生成的 OpenAPI 接口文档 |
+
+受保护接口使用 `X-Api-Key`，也支持 `Authorization: Bearer <key>` 或 `Authorization: Token <key>`，传入 `service.api_key` 的值。管理接口即使在 `ALLOW_UNAUTHENTICATED=true` 时也必须提供该密钥。
+
+Add 返回 `success/request_id/user_id/session_id`。相同 request_id 和相同内容重复写入幂等；内容不同返回 HTTP 409。消息中的 `timestamp` 为可选 Unix 毫秒。
+
+Search 返回 `{"data":[{"id":"...","content":"...","score":0.8,"created_at":"..."}]}`，可传 `options` 支持选择题。使用 MemPursuit 或排名融合时应保留返回顺序，不要再按 score 排序。返回条数见[搜索返回上限](#搜索返回上限)。`include_recall_queue: true` 可返回诊断队列来源；文件输出另需满足[诊断目录要求](#诊断输出目录)。
+
 ## 运行时配置与管理接口
 
 GET `/config` 查看当前值；POST `/config` 只支持 `ConfigPatch` 声明的字段（可在 `/docs` 查看）。运行时修改不保存回 TOML，重启后重新读取配置。启动配置和运行时开关不能互相替代。
@@ -252,9 +292,21 @@ GET `/config` 查看当前值；POST `/config` 只支持 `ConfigPatch` 声明的
 GET/POST `/config` 与 `/clear` 必须提供服务 API key，即使设置了 `ALLOW_UNAUTHENTICATED=true` 也不豁免。使用 `X-Api-Key` 或 `Authorization: Bearer` 请求头传入 `[service].api_key`。
 
 ```bash
+export MEMORY_BASE_URL='http://127.0.0.1:8000'
+export MEMORY_API_KEY='YOUR_MEMORY_SERVICE_KEY'
+
 curl --fail "$MEMORY_BASE_URL/config" -H "X-Api-Key: $MEMORY_API_KEY"
 curl --fail "$MEMORY_BASE_URL/config" -H "X-Api-Key: $MEMORY_API_KEY" -H 'Content-Type: application/json' \
   -d '{"rank_fusion_enabled":false,"mempursuit_enabled":false}'
+```
+
+### 清空记忆数据库
+
+`POST /clear` 删除该服务数据库中所有用户的记忆和请求记录。仅在有意重置专用实例时单独执行，它不局限于示例用户。续跑评测时不要清空数据库，否则已完成的入库检查点会跳过被删除的数据。
+
+```bash
+curl --fail -X POST "$MEMORY_BASE_URL/clear" \
+  -H "X-Api-Key: $MEMORY_API_KEY"
 ```
 
 ## 算法说明

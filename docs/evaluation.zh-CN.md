@@ -4,6 +4,56 @@
 
 所有命令从 PaiMem 根目录运行。按 README 完成模型配置并启动独立的评测用记忆服务。数据、模型和生成结果不随本仓库分发。
 
+## 已公布结果与评测配置
+
+README 公布了 LoCoMo-refined 全量数据的本地对照：团队修改的 InvMem small2big 版的 Evidence Recall@100 为 91.51%，PaiMem 为 97.24%。两组均使用 `BAAI/bge-small-en-v1.5`、`top_k=100`，返回文本长度相近。汇总结果包含调优和选型时使用的样本；证据召回率衡量检索覆盖，不等同于回答准确率。
+
+| 用途 | Embedding 配置 | 评测范围 |
+|---|---|---|
+| 默认快速开始 | 远程 API，模型示例为 `text-embedding-v4` | 使用默认策略预设启动服务 |
+| 已公布的本地召回对照 | 本地 `BAAI/bge-small-en-v1.5` | LoCoMo-refined 全量数据，Evidence Recall@100 |
+
+下文介绍本地召回和端到端评测的配置与运行方法。评测时请记录模型与代码版本、策略设置和数据，详见[结果可复现记录](#6-结果可复现记录)。
+
+### 配置本地 embedding 评测
+
+创建独立配置，再修改其中已有的字段：
+
+```bash
+cp -n configs/default.toml configs/recall.local.toml
+```
+
+| 字段 | 设置 |
+|---|---|
+| `service.api_key` | 自行设置评测服务密钥 |
+| `service.db_path` | 新数据库，例如 `artifacts/recall-paimem.db` |
+| `service.search_max_top_k` | Recall@100 要求至少为 `100` |
+| `embedding.backend` | `"local"` |
+| `embedding.local.repo_id`、`model_path` | `"BAAI/bge-small-en-v1.5"`、`"models/bge-small-en-v1.5"`（已预填） |
+| `embedding.local.device` | 机器可用的设备：`"cuda:0"`、`"cpu"` 或 `"mps"` |
+| `embedding.local.revision` | 固定并记录实验使用的模型提交 SHA |
+| `reranker.vllm.api_key` | 填写服务端密钥，未开启服务端鉴权时明确填 `""` |
+
+默认在本机部署 vLLM，需要兼容的 Linux NVIDIA GPU 机器；两个服务均使用这份配置启动：
+
+```bash
+bash scripts/setup_env.sh --config configs/recall.local.toml
+# 终端 1：保持 vLLM 运行并等待就绪。
+bash scripts/start_vllm.sh --config configs/recall.local.toml
+```
+
+```bash
+# 终端 2
+bash start_svr.sh --config configs/recall.local.toml --check
+bash start_svr.sh --config configs/recall.local.toml
+```
+
+连接已有重排服务时，在同一文件中设置[远程 vLLM 部署](vllm.zh-CN.md#2-配置记忆服务机器)。已有环境变量仍会覆盖 TOML，详见[配置优先级](configuration.zh-CN.md#文件选择与参数覆盖)。复用已下载的模型目录时，还需核对目录内模型的实际版本。
+
+基线使用独立配置和数据库，保持 embedding 版本、数据及检索预算一致，并记录返回文本长度。`configs/baseline.toml` 预设通过 RRF 融合 Dense 与 BM25 检索，关闭重排和 MemPursuit；`configs/default.toml` 预设则启用上下文感知重排和 MemPursuit。请根据需要比较的策略选择并调整预设，详见[两套预设对照](configuration.zh-CN.md#两套预设)。
+
+随后按下文准备数据，并在 Recall 或端到端命令中使用该服务的地址与对应密钥。
+
 ## 1. 获取外部评测器与数据
 
 ```bash

@@ -1,0 +1,55 @@
+name: Deploy PaiMem project site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/index.html'
+      - 'site/assets/site.css'
+      - 'site/assets/site.js'
+      - 'site/assets/language.js'
+      - 'site/report/index.html'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Assemble static site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _site/assets _site/report
+          cp site/index.html _site/
+          cp site/assets/site.css site/assets/site.js site/assets/language.js _site/assets/
+          cp site/report/index.html _site/report/
+          touch _site/.nojekyll
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

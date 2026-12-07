@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="zh-CN" class="home-document">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f8fafc">
+  <meta name="description" content="PaiMem 是面向 Agent 的长期记忆检索框架，通过混合检索、上下文建模与 MemPursuit 互补证据选择，为当前任务组织充分的历史依据。" data-i18n="t1">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PaiMem — 以互补证据选择增强 Agent 长期记忆" data-i18n="t2">
+  <meta property="og:description" content="从原始对话中定位信息，在上下文中判断相关性，选择能够共同支持回答的证据。" data-i18n="t3">
+  <meta property="og:url" content="https://vikotse.github.io/PaiMem/">
+  <link rel="canonical" href="https://vikotse.github.io/PaiMem/">
+  <link rel="alternate" hreflang="zh-CN" href="index.html?lang=zh">
+  <link rel="alternate" hreflang="en" href="index.html?lang=en">
+  <link rel="alternate" hreflang="x-default" href="index.html">
+  <script src="assets/language.js"></script>
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+  <title data-i18n="t4">PaiMem — 以互补证据选择增强 Agent 长期记忆</title>
+</head>
+<body class="home-page">
+  <a class="site-skip" href="#main" data-i18n="t5">跳转到正文</a>
+  <header class="site-header">
+    <div class="site-nav-wrap">
+      <a class="site-brand" href="index.html" aria-label="PaiMem 首页" data-i18n="t6"><span>PaiMem</span></a>
+      <div class="site-controls">
+        <div class="site-languages" role="group" aria-label="语言 / Language"><a href="index.html?lang=zh" data-language="zh" lang="zh-CN" hreflang="zh-CN" aria-current="true">中文</a><span aria-hidden="true">/</span><a href="index.html?lang=en" data-language="en" lang="en" hreflang="en">EN</a></div>
+        <button class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" hidden data-i18n="t7">菜单 <span aria-hidden="true">☰</span></button>
+      </div>
+      <nav class="site-nav" id="site-nav" aria-label="主导航" data-i18n="t8">
+        <a href="#approach" data-i18n="t9">核心方法</a><a href="#rsi">Harness RSI</a><a href="#results" data-i18n="t10">评测结果</a><a href="report/" data-i18n="t11">技术报告</a>
+        <a class="site-nav-github" href="https://github.com/vikotse/PaiMem"><svg viewbox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.12-1.25-5.12-5.57 0-1.23.44-2.23 1.15-3.02-.12-.29-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15A10.7 10.7 0 0 1 12 6.11c.95 0 1.9.13 2.8.38 2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.69.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.33-2.63 5.29-5.14 5.57.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"></path></svg>GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero hero-centered home-screen page-width" id="overview" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="kicker"><span class="status-dot" aria-hidden="true"></span> OPEN SOURCE · AGENT MEMORY</p>
+        <h1 id="hero-title"><span class="project-name">PaiMem<span class="name-period">.</span></span><span class="hero-title" data-i18n="t12">以互补证据选择，<br>增强 Agent 长期记忆</span></h1>
+        <p class="hero-description" data-i18n="t13">面向 Agent 的开源长期记忆检索框架。<br class="desktop-break">结合上下文建模与互补证据选择，为当前任务组织历史依据。</p>
+        <div class="hero-actions"><a class="button button-primary" href="report/" data-i18n="t14">阅读技术报告<span aria-hidden="true">→</span></a><a class="button button-secondary" href="https://github.com/vikotse/PaiMem">GitHub<span aria-hidden="true">↗</span></a></div>
+      </div>
+      <a class="screen-next" href="#approach" data-i18n="t15">了解 PaiMem <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <section class="home-screen walkthrough-section section page-width" id="approach" aria-labelledby="approach-title">
+      <div class="section-heading"><div><p class="kicker">01 / THE RETRIEVAL PIPELINE</p><h2 id="approach-title" data-i18n="t16">一组记忆，如何成为回答的依据？</h2></div><p class="section-intro" data-i18n="t17">点选阶段，查看同一个问题的检索过程。</p></div>
+      <div class="pipeline-demo" data-pipeline data-current-stage="0">
+        <div class="pipeline-query"><div><span class="small-label" data-i18n="t18">当前问题</span><p data-i18n="t19">按我的偏好，杭州周末游的交通和住宿怎么安排？</p></div><span class="pipeline-budget" data-i18n="t20">示意数据 · 返回预算 3 条</span></div>
+        <div class="pipeline-tabs" role="tablist" aria-label="处理流程" hidden data-i18n="t21"><button type="button" role="tab" id="pipeline-tab-0" aria-controls="pipeline-panel" aria-selected="true" tabindex="0" data-stage="0"><span class="stage-number">01</span><span class="stage-label" data-i18n="t22">混合检索<small>Dense + BM25 → RRF</small></span><span class="stage-connector" aria-hidden="true">→</span></button><button type="button" role="tab" id="pipeline-tab-1" aria-controls="pipeline-panel" aria-selected="false" tabindex="-1" data-stage="1"><span class="stage-number">02</span><span class="stage-label" data-i18n="t23">上下文重排<small>Small-to-Big</small></span><span class="stage-connector" aria-hidden="true">→</span></button><button type="button" role="tab" id="pipeline-tab-2" aria-controls="pipeline-panel" aria-selected="false" tabindex="-1" data-stage="2"><span class="stage-number">03</span><span class="stage-label">MemPursuit<small data-i18n="t24">互补证据选择</small></span><span class="stage-connector" aria-hidden="true">→</span></button><button type="button" role="tab" id="pipeline-tab-3" aria-controls="pipeline-panel" aria-selected="false" tabindex="-1" data-stage="3"><span class="stage-number">04</span><span class="stage-label" data-i18n="t25">结果组织<small data-i18n="t26">扩展与去重</small></span><span class="stage-connector" aria-hidden="true">→</span></button></div>
+        <div class="pipeline-scene" id="pipeline-panel" role="tabpanel" aria-labelledby="pipeline-tab-0" tabindex="0">
+          <div class="stage-explanation"><p class="small-label" data-stage-kicker data-i18n="t27">01 / 混合检索</p><h3 data-stage-title data-i18n="t28">先找到可能有关的历史</h3><p class="stage-description" data-stage-description data-i18n="t29">语义检索找到出行与住宿偏好，关键词检索补充“杭州”等具体词。RRF 合并两路候选。</p><ol class="stage-details" data-stage-details><li data-i18n="t30">Dense 召回 M1、M3、M4</li><li data-i18n="t31">BM25 召回 M2、M1、M5</li><li data-i18n="t32">M1 双路命中，合并后共有 5 条候选</li></ol>
+            <div class="selection-rounds" role="group" aria-label="选择轮次" hidden data-i18n="t33"><button type="button" data-round="1" aria-pressed="true" data-i18n="t34">第 1 轮</button><button type="button" data-round="2" aria-pressed="false" data-i18n="t35">第 2 轮</button><button type="button" data-round="3" aria-pressed="false" data-i18n="t36">第 3 轮</button></div>
+            <div class="coverage" hidden><span data-i18n="t37">已覆盖的信息</span><div><span class="coverage-tag" data-coverage="0" data-i18n="t38">交通</span><span class="coverage-tag" data-coverage="1" data-i18n="t39">住宿预算</span><span class="coverage-tag" data-coverage="2" data-i18n="t40">酒店位置</span></div></div>
+          </div>
+          <div class="pipeline-board"><div class="board-heading"><strong data-board-title data-i18n="t41">候选记忆</strong><span data-board-meta data-i18n="t42">5 条候选 · 合并结果</span></div>
+            <div class="retrieval-routes" aria-label="召回路径" data-i18n="t43"><div class="retrieval-route"><b>Dense</b><span data-i18n="t44">语义匹配</span><code>M1 · M3 · M4</code></div><div class="retrieval-route"><b>BM25</b><span data-i18n="t45">关键词匹配</span><code>M2 · M1 · M5</code></div><div class="route-merge" data-i18n="t46"><span aria-hidden="true">↓</span> RRF 合并</div></div>
+            <ol class="candidate-list"><li class="candidate-row" data-memory="m1"><span class="candidate-id">M1</span><div class="candidate-content"><div class="candidate-top"><span class="candidate-source" data-i18n="t53">S01 · 用户</span><span class="candidate-tag" data-candidate-tag data-i18n="t54">交通偏好</span></div><p class="candidate-quote" data-i18n="t55">短途旅行我一般选高铁。</p></div><span class="candidate-state" aria-hidden="true">·</span></li><li class="candidate-row" data-memory="m2"><span class="candidate-id">M2</span><div class="candidate-content"><div class="candidate-top"><span class="candidate-source" data-i18n="t47">S02 · 用户</span><span class="candidate-tag" data-candidate-tag data-i18n="t48">重复交通信息</span></div><p class="candidate-quote" data-i18n="t49">这次去杭州还是坐高铁吧。</p></div><span class="candidate-state" aria-hidden="true">·</span></li><li class="candidate-row" data-memory="m3"><span class="candidate-id">M3</span><div class="candidate-content"><div class="candidate-top"><span class="candidate-source" data-i18n="t56">S03 · 用户</span><span class="candidate-tag" data-candidate-tag data-i18n="t57">预算待明确</span></div><div class="candidate-context" data-context hidden><span data-i18n="t58">前一轮 · Agent</span><p data-i18n="t59">这次去杭州，住宿预算是多少？</p></div><p class="candidate-quote" data-i18n="t60">每晚 600 元以内就好。</p></div><span class="candidate-state" aria-hidden="true">·</span></li><li class="candidate-row" data-memory="m4"><span class="candidate-id">M4</span><div class="candidate-content"><div class="candidate-top"><span class="candidate-source" data-i18n="t61">S03 · 用户</span><span class="candidate-tag" data-candidate-tag data-i18n="t62">位置偏好</span></div><p class="candidate-quote" data-i18n="t63">酒店尽量靠近地铁站。</p></div><span class="candidate-state" aria-hidden="true">·</span></li><li class="candidate-row" data-memory="m5"><span class="candidate-id">M5</span><div class="candidate-content"><div class="candidate-top"><span class="candidate-source" data-i18n="t50">S04 · 用户</span><span class="candidate-tag" data-candidate-tag data-i18n="t51">关键词命中</span></div><p class="candidate-quote" data-i18n="t52">杭州的会议改到周五十点。</p></div><span class="candidate-state" aria-hidden="true">·</span></li></ol>
+            <p class="board-result" data-board-result data-i18n="t64">两路检索合并为 5 条候选，后续再判断哪些信息能支持当前问题。</p>
+          </div>
+        </div>
+        <div class="pipeline-controls" role="group" aria-label="演示控制" hidden data-i18n="t65"><div class="playback-controls"><button type="button" class="play-button" data-play aria-pressed="false"><span aria-hidden="true" data-play-icon>▶</span> <span data-play-label data-i18n="t66">播放流程</span></button><button type="button" class="replay-button" data-replay data-i18n="t67">从头重播</button></div><div class="step-controls"><button type="button" data-previous disabled data-i18n="t68"><span aria-hidden="true">←</span> 上一步</button><span class="step-position" data-step-position>01 / 04</span><button type="button" data-next data-i18n="t69">下一步 <span aria-hidden="true">→</span></button></div></div>
+        <p class="sr-only" data-pipeline-announcement aria-live="polite" aria-atomic="true"></p>
+        <ol class="pipeline-fallback" aria-label="处理流程" data-pipeline-fallback data-i18n="t70"><li><strong data-i18n="t71">混合检索</strong><p data-i18n="t72">Dense 与 BM25 两路召回，RRF 合并为 5 条候选。</p></li><li><strong data-i18n="t73">上下文重排</strong><p data-i18n="t74">补充相邻对话，明确住宿预算，筛出 4 条相关候选。</p></li><li><strong>MemPursuit</strong><p data-i18n="t75">在 3 条预算内选择交通、住宿预算和酒店位置证据。</p></li><li><strong data-i18n="t76">结果组织</strong><p data-i18n="t77">扩展上下文并去重，保留原文及来源交给 Agent。</p></li></ol>
+      </div>
+      <div class="walkthrough-caption"><p data-i18n="t78">流程与顺序为示意；实际 MemPursuit 使用向量残差选择证据。</p><a class="text-link" href="report/#section-3" data-i18n="t79">阅读算法说明 <span aria-hidden="true">↗</span></a></div>
+    </section>
+
+    <section class="home-screen rsi-section section page-width" id="rsi" aria-labelledby="rsi-title">
+      <div class="section-heading"><div><p class="kicker">02 / HARNESS RSI</p><h2 id="rsi-title" data-i18n="t80">让检索框架在评测中持续改进</h2></div><p class="section-intro" data-i18n="t81">Harness RSI：依据评测反馈，逐轮改进参数配置、模块顺序与策略实现。</p></div>
+      <div class="rsi-demo" data-rsi>
+        <div class="rsi-topline"><span class="small-label" data-i18n="t82">离线优化流程</span><p data-i18n="t83">点选阶段，查看一轮改进如何形成闭环。</p></div>
+        <div class="pipeline-tabs rsi-tabs" role="tablist" aria-label="RSI 改进流程" hidden data-i18n="t84"><button type="button" role="tab" id="rsi-tab-0" aria-controls="rsi-panel-0" aria-selected="true" tabindex="0" data-rsi-step="0"><span class="stage-number">01</span><span class="stage-label" data-i18n="t85">诊断问题<small data-i18n="t86">读取逐题反馈</small></span><span class="stage-connector" aria-hidden="true">→</span></button><button type="button" role="tab" id="rsi-tab-1" aria-controls="rsi-panel-1" aria-selected="false" tabindex="-1" data-rsi-step="1"><span class="stage-number">02</span><span class="stage-label" data-i18n="t87">生成候选<small data-i18n="t88">每次修改一个具体项</small></span><span class="stage-connector" aria-hidden="true">→</span></button><button type="button" role="tab" id="rsi-tab-2" aria-controls="rsi-panel-2" aria-selected="false" tabindex="-1" data-rsi-step="2"><span class="stage-number">03</span><span class="stage-label" data-i18n="t89">统一评测<small data-i18n="t90">比较完整流程</small></span><span class="stage-connector" aria-hidden="true">→</span></button><button type="button" role="tab" id="rsi-tab-3" aria-controls="rsi-panel-3" aria-selected="false" tabindex="-1" data-rsi-step="3"><span class="stage-number">04</span><span class="stage-label" data-i18n="t91">保留与迭代<small data-i18n="t92">从已验证版本继续</small></span><span class="stage-connector" aria-hidden="true">→</span></button></div>
+        <div class="rsi-scene">          <div class="rsi-panel" id="rsi-panel-0" data-rsi-panel="0" aria-labelledby="rsi-title-0">
+            <div class="rsi-explanation"><p class="small-label" data-i18n="t93">01 / 诊断问题</p><h3 id="rsi-title-0" data-i18n="t94">先定位证据在哪一步丢失</h3><p data-i18n="t95">检查逐题结果、各阶段排名与最终返回位置，把失败样例对应到检索流程中的具体环节。</p></div>
+            <div class="rsi-board"><p class="small-label" data-i18n="t96">本轮输入</p><p class="rsi-board-title" data-i18n="t97">当前配置 · 候选数量</p><div class="rsi-trace"><div class="rsi-trace-node"><strong>400</strong><span data-i18n="t98">初召</span></div><div class="rsi-trace-node"><strong>200</strong><span data-i18n="t99">轻量重排 A</span></div><div class="rsi-trace-node"><strong>80</strong><span data-i18n="t100">上下文重排 B</span></div><div class="rsi-trace-node"><strong>20</strong><span data-i18n="t101">最终返回</span></div></div><p class="rsi-insight" data-i18n="t102">例如：若有效证据在 A 层被提前截断，后面的 B 层就没有机会再判断它。</p><div class="rsi-metrics"><span data-i18n="t103">逐题证据覆盖</span><span data-i18n="t104">各阶段排名</span><span data-i18n="t105">最终返回位置</span></div></div>
+          </div>
+          <div class="rsi-panel" id="rsi-panel-1" data-rsi-panel="1" aria-labelledby="rsi-title-1">
+            <div class="rsi-explanation"><p class="small-label" data-i18n="t106">02 / 生成候选</p><h3 id="rsi-title-1" data-i18n="t107">围绕问题提出可比较的改动</h3><p data-i18n="t108">由 Agent 在限定范围内生成候选。尽量一次只改变一个具体项，便于判断效果变化来自哪里。</p></div>
+            <div class="rsi-board"><p class="small-label" data-i18n="t109">改动层面与示例</p><div class="rsi-changes"><article class="rsi-change"><span class="small-label" data-i18n="t110">参数配置</span><h4 data-i18n="t111">调整模块的配置取值</h4><p class="rsi-change-definition" data-i18n="rsi-parameter-scope">在既定处理逻辑下，搜索候选数量、上下文窗口、融合权重和筛选阈值等配置项的取值。</p><p class="rsi-change-example" data-i18n="t112">示例：将第一层候选保留数从 200 调整为 300。</p></article><article class="rsi-change"><span class="small-label" data-i18n="t113">模块顺序</span><h4 data-i18n="t114">调整模块的执行次序</h4><p class="rsi-change-definition" data-i18n="rsi-order-scope">在满足接口与依赖约束的前提下，调整已有模块的先后次序，改变各阶段接收和处理的候选集合。</p><p class="rsi-change-example" data-i18n="t115">示例：轻量重排 A → 上下文重排 B，改为 B → A。</p></article><article class="rsi-change"><span class="small-label" data-i18n="t116">策略实现</span><h4 data-i18n="t117">修改模块内部的处理逻辑</h4><p class="rsi-change-definition" data-i18n="rsi-strategy-scope">通过修改代码，改变上下文构造、评分、证据选择或结果组织的规则，并保持约定的接口与输出结构。</p><p class="rsi-change-example" data-i18n="t118">示例：固定上下文窗口，改为按指代、条件和语义边界自适应扩展。</p></article></div></div>
+          </div>
+          <div class="rsi-panel" id="rsi-panel-2" data-rsi-panel="2" aria-labelledby="rsi-title-2">
+            <div class="rsi-explanation"><p class="small-label" data-i18n="t119">03 / 统一评测</p><h3 id="rsi-title-2" data-i18n="t120">让候选接受同一套评测</h3><p data-i18n="t121">在相同数据与协议下比较完整检索流程，同时观察证据覆盖、返回长度和检索耗时。</p></div>
+            <div class="rsi-board"><p class="small-label" data-i18n="t122">共同的比较条件</p><table class="rsi-evaluation"><thead><tr><th scope="col" data-i18n="t123">检查项</th><th scope="col" data-i18n="t124">比较方式</th></tr></thead><tbody><tr><th scope="row" data-i18n="t125">证据覆盖</th><td data-i18n="t126">在同一批开发样本上统计标注证据召回</td></tr><tr><th scope="row" data-i18n="t127">长度与耗时</th><td data-i18n="t128">记录返回文本长度与完整检索耗时，检查预算约束</td></tr><tr><th scope="row" data-i18n="t129">迁移与问答</th><td data-i18n="t130">用独立验证数据和端到端问答检验候选效果</td></tr></tbody></table><p class="rsi-insight" data-i18n="t131">策略代码改动先检查接口与样例行为，再进入检索评测。</p></div>
+          </div>
+          <div class="rsi-panel" id="rsi-panel-3" data-rsi-panel="3" aria-labelledby="rsi-title-3">
+            <div class="rsi-explanation"><p class="small-label" data-i18n="t132">04 / 保留与迭代</p><h3 id="rsi-title-3" data-i18n="t133">保留有效改动，进入下一轮</h3><p data-i18n="t134">根据评测结果筛选候选，保存模型、配置、数据划分与代码版本，再围绕保留的方案继续改进。</p></div>
+            <div class="rsi-board"><p class="small-label" data-i18n="t135">参数搜索示例</p><div class="rsi-beam"><div class="rsi-beam-source"><strong data-i18n="t136">满足预算的候选</strong><span data-i18n="t137">按本轮评测表现筛选</span></div><div class="rsi-beam-branches"><div><strong data-i18n="t138">保留配置 1</strong><span data-i18n="t139">各自修改一个参数</span></div><div><strong data-i18n="t140">保留配置 2</strong><span data-i18n="t141">各自修改一个参数</span></div></div><div class="rsi-beam-next" data-i18n="t142">新候选进入下一轮评测</div></div><p class="rsi-insight" data-i18n="t143">beam width = 2：每轮保留两组配置继续扩展。</p></div>
+          </div>
+        </div>
+        <div class="rsi-return"><span aria-hidden="true">↻</span><p data-i18n="t144">保留的版本与评测反馈，作为下一轮的起点</p></div>
+        <div class="pipeline-controls rsi-controls" role="group" aria-label="RSI 阶段控制" hidden data-i18n="t145"><span class="step-position" data-rsi-position>01 / 04</span><div class="step-controls"><button type="button" data-rsi-previous disabled data-i18n="t146">← 上一步</button><button type="button" data-rsi-next data-i18n="t147">下一步 →</button></div></div>
+        <p class="sr-only" data-rsi-announcement aria-live="polite" aria-atomic="true"></p>
+      </div>
+      <div class="walkthrough-caption"><p data-i18n="t148">参数与流程为示意；候选是否保留由评测决定。</p><a class="text-link" href="report/#section-6" data-i18n="t149">阅读 Harness RSI 说明 <span aria-hidden="true">↗</span></a></div>
+    </section>
+
+    <section class="results-section home-screen" id="results" aria-labelledby="results-title"><div class="section page-width screen-content">
+      <div class="section-heading"><div><p class="kicker">03 / EVALUATION</p><h2 id="results-title" data-i18n="t150">从证据召回到综合评测</h2></div><a class="text-link" href="report/#section-7" data-i18n="t151">实验设置与分析 <span aria-hidden="true">↗</span></a></div>
+      <div class="results-grid">
+        <article class="result-block leaderboard-block"><p class="small-label">AML · CYCLE 2</p><h3 data-i18n="t152">开源文本记忆榜</h3><div class="rank-value">4<span> / 89</span></div><div class="rank-details"><span>PaiMem v0.1.0</span><span data-i18n="t153">综合成绩 <strong>60.41</strong></span></div><p class="result-description" data-i18n="t154">统一协议下的官方综合评测结果。</p><a class="text-link" href="https://agentmemoryleaderboard.ai/results/cycle-2/#academic-textual" data-i18n="t155">查看官方榜单 <span aria-hidden="true">↗</span></a></article>
+        <article class="result-block recall-block"><div class="recall-heading"><div><p class="small-label">LOCOMO-REFINED · LOCAL EVALUATION</p><h3>Evidence Recall@100</h3></div><span class="improvement">+5.73 <span>pp</span></span></div>
+          <div class="recall-chart" role="img" aria-label="本地证据召回率对照，横轴从 0% 到 100%。InvMem 的 small2big 修改版为 91.51%，PaiMem 为 97.24%，提升 5.73 个百分点。" data-i18n="t156">
+            <div class="chart-row"><div class="chart-label"><span>InvMem <small data-i18n="t157">small2big 修改版</small></span><strong>91.51<span>%</span></strong></div><div class="bar-track"><div class="bar baseline-bar" style="--value:91.51%"></div></div></div>
+            <div class="chart-row"><div class="chart-label"><span>PaiMem</span><strong class="blue-text">97.24<span>%</span></strong></div><div class="bar-track"><div class="bar paimem-bar" style="--value:97.24%"></div></div></div>
+            <div class="chart-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+          </div>
+          <p class="evaluation-note" data-i18n="t158">两组均使用 BAAI/bge-small-en-v1.5、top-k=100，返回文本长度相近。统计覆盖全量数据，包含调优和选型样本；此处衡量标注证据召回，回答准确率另行评测。pp 表示百分点。</p>
+        </article>
+      </div>
+    </div></section>
+
+    <section class="home-screen resources-screen section page-width" id="writing" aria-labelledby="writing-title">
+      <div class="section-heading"><div><p class="kicker">04 / FROM THE PROJECT</p><h2 id="writing-title" data-i18n="t159">阅读与使用 PaiMem</h2></div><span class="section-intro" data-i18n="t160">算法设计、实验分析与部署实践</span></div>
+      <a class="article-feature" href="report/">
+        <div class="article-art" aria-hidden="true"><span class="art-label">PAIMEM / TECHNICAL REPORT</span><div class="art-composition"><span class="art-tile tile-a">q</span><span class="art-tile tile-b">e₁</span><span class="art-tile tile-c">e₂</span><span class="art-tile tile-d">e₃</span><span class="art-line line-a"></span><span class="art-line line-b"></span><span class="art-line line-c"></span></div><span class="art-bottom">COMPOSING EVIDENCE</span></div>
+        <div class="article-feature-copy"><span class="article-type" data-i18n="t161">技术报告 <span aria-hidden="true">/</span> 中文</span><h3 data-i18n="t162">PaiMem：以互补证据选择<br class="desktop-break">增强 Agent 长期记忆</h3><p data-i18n="t163">从长期记忆读取的三个问题出发，介绍 Small-to-Big 上下文建模、MemPursuit 选择机制、Harness RSI 离线迭代，以及实验结果与部署取舍。</p><div class="article-bottom"><span data-i18n="t164">7 个主题章节 · 6 张图解</span><span class="article-read" data-i18n="t165">阅读全文 <span aria-hidden="true">↗</span></span></div></div>
+      </a>
+    <div class="resource-start" aria-labelledby="start-title"><div><p class="kicker">BUILD WITH PAIMEM</p><h2 id="start-title" data-i18n="t166">为你的 Agent 接入长期记忆</h2><p data-i18n="t167">获取代码、配置说明与评测工具，开始复现和探索。</p></div><a class="button button-primary" href="https://github.com/vikotse/PaiMem#1-quick-start" data-i18n="t168">从 GitHub 开始 <span aria-hidden="true">↗</span></a></div>
+  <footer class="site-footer resource-footer" role="contentinfo"><p class="footer-license"><span>© 2026 PaiMem Project.</span> <span>Open source under the MIT License.</span></p></footer>
+    </section>
+  </main>
+
+<script type="application/json" id="page-translations">{
+  "t1": {
+    "attrs": {
+      "content": "PaiMem is an open-source long-term memory retrieval framework for agents, combining hybrid retrieval, contextual modeling, and complementary evidence selection."
+    }
+  },
+  "t2": {
+    "attrs": {
+      "content": "PaiMem — Long-Term Agent Memory with Complementary Evidence"
+    }
+  },
+  "t3": {
+    "attrs": {
+      "content": "Retrieve original conversations, assess relevance in context, and select evidence that supports an answer together."
+    }
+  },
+  "t4": {
+    "text": {
+      "0": "PaiMem — Long-Term Agent Memory with Complementary Evidence"
+    }
+  },
+  "t5": {
+    "text": {
+      "0": "Skip to content"
+    }
+  },
+  "t6": {
+    "attrs": {
+      "aria-label": "PaiMem home"
+    }
+  },
+  "t7": {
+    "text": {
+      "0": "Menu "
+    }
+  },
+  "t8": {
+    "attrs": {
+      "aria-label": "Main navigation"
+    }
+  },
+  "t9": {
+    "text": {
+      "0": "Approach"
+    }
+  },
+  "t10": {
+    "text": {
+      "0": "Evaluation"
+    }
+  },
+  "t11": {
+    "text": {
+      "0": "Technical report"
+    }
+  },
+  "t12": {
+    "text": {
+      "0": "Long-term agent memory.",
+      "1": "Complementary evidence."
+    }
+  },
+  "t13": {
+    "text": {
+      "0": "An open-source memory retrieval framework for agents.",
+      "1": "Contextual modeling and complementary evidence selection bring the right history to each task."
+    }
+  },
+  "t14": {
+    "text": {
+      "0": "Read the technical report"
+    }
+  },
+  "t15": {
+    "text": {
+      "0": "Explore PaiMem "
+    }
+  },
+  "t16": {
+    "text": {
+      "0": "Follow a memory through retrieval"
+    }
+  },
+  "t17": {
+    "text": {
+      "0": "Select a stage to explore the same question from start to finish."
+    }
+  },
+  "t18": {
+    "text": {
+      "0": "THE QUESTION"
+    }
+  },
+  "t19": {
+    "text": {
+      "0": "For a weekend in Hangzhou, what transport and hotel choices fit my preferences?"
+    }
+  },
+  "t20": {
+    "text": {
+      "0": "Illustrative data · Budget: 3 records"
+    }
+  },
+  "t21": {
+    "attrs": {
+      "aria-label": "The pipeline"
+    }
+  },
+  "t22": {
+    "text": {
+      "0": "Hybrid retrieval"
+    }
+  },
+  "t23": {
+    "text": {
+      "0": "Contextual reranking"
+    }
+  },
+  "t24": {
+    "text": {
+      "0": "Complementary evidence"
+    }
+  },
+  "t25": {
+    "text": {
+      "0": "Evidence assembly"
+    }
+  },
+  "t26": {
+    "text": {
+      "0": "Expand and deduplicate"
+    }
+  },
+  "t27": {
+    "text": {
+      "0": "01 / HYBRID RETRIEVAL"
+    }
+  },
+  "t28": {
+    "text": {
+      "0": "Find potentially relevant history"
+    }
+  },
+  "t29": {
+    "text": {
+      "0": "Semantic search finds travel and hotel preferences. Keyword search adds exact matches such as “Hangzhou.” RRF combines the candidates."
+    }
+  },
+  "t30": {
+    "text": {
+      "0": "Dense retrieves M1, M3, M4"
+    }
+  },
+  "t31": {
+    "text": {
+      "0": "BM25 retrieves M2, M1, M5"
+    }
+  },
+  "t32": {
+    "text": {
+      "0": "M1 appears in both; the merged pool has 5 records"
+    }
+  },
+  "t33": {
+    "attrs": {
+      "aria-label": "Selection rounds"
+    }
+  },
+  "t34": {
+    "text": {
+      "0": "Round 1"
+    }
+  },
+  "t35": {
+    "text": {
+      "0": "Round 2"
+    }
+  },
+  "t36": {
+    "text": {
+      "0": "Round 3"
+    }
+  },
+  "t37": {
+    "text": {
+      "0": "Information covered"
+    }
+  },
+  "t38": {
+    "text": {
+      "0": "Transport"
+    }
+  },
+  "t39": {
+    "text": {
+      "0": "Hotel budget"
+    }
+  },
+  "t40": {
+    "text": {
+      "0": "Hotel location"
+    }
+  },
+  "t41": {
+    "text": {
+      "0": "Candidate memories"
+    }
+  },
+  "t42": {
+    "text": {
+      "0": "5 candidates · Merged results"
+    }
+  },
+  "t43": {
+    "attrs": {
+      "aria-label": "Retrieval routes"
+    }
+  },
+  "t44": {
+    "text": {
+      "0": "Semantic matches"
+    }
+  },
+  "t45": {
+    "text": {
+      "0": "Keyword matches"
+    }
+  },
+  "t46": {
+    "text": {
+      "1": " RRF merge"
+    }
+  },
+  "t47": {
+    "text": {
+      "0": "S02 · User"
+    }
+  },
+  "t48": {
+    "text": {
+      "0": "Repeated transport preference"
+    }
+  },
+  "t49": {
+    "text": {
+      "0": "Let’s take high-speed rail to Hangzhou again."
+    }
+  },
+  "t50": {
+    "text": {
+      "0": "S04 · User"
+    }
+  },
+  "t51": {
+    "text": {
+      "0": "Keyword match"
+    }
+  },
+  "t52": {
+    "text": {
+      "0": "The Hangzhou meeting moved to Friday at ten."
+    }
+  },
+  "t53": {
+    "text": {
+      "0": "S01 · User"
+    }
+  },
+  "t54": {
+    "text": {
+      "0": "Transport preference"
+    }
+  },
+  "t55": {
+    "text": {
+      "0": "I usually take high-speed rail for short trips."
+    }
+  },
+  "t56": {
+    "text": {
+      "0": "S03 · User"
+    }
+  },
+  "t57": {
+    "text": {
+      "0": "Budget needs context"
+    }
+  },
+  "t58": {
+    "text": {
+      "0": "Previous turn · Agent"
+    }
+  },
+  "t59": {
+    "text": {
+      "0": "What is your hotel budget for Hangzhou?"
+    }
+  },
+  "t60": {
+    "text": {
+      "0": "Up to CNY 600 per night is fine."
+    }
+  },
+  "t61": {
+    "text": {
+      "0": "S03 · User"
+    }
+  },
+  "t62": {
+    "text": {
+      "0": "Location preference"
+    }
+  },
+  "t63": {
+    "text": {
+      "0": "Please pick a hotel near a metro station."
+    }
+  },
+  "t64": {
+    "text": {
+      "0": "The two routes yield 5 candidates. Later stages assess what supports the current question."
+    }
+  },
+  "t65": {
+    "attrs": {
+      "aria-label": "Walkthrough controls"
+    }
+  },
+  "t66": {
+    "text": {
+      "0": "Play walkthrough"
+    }
+  },
+  "t67": {
+    "text": {
+      "0": "Replay from start"
+    }
+  },
+  "t68": {
+    "text": {
+      "1": " Previous"
+    }
+  },
+  "t69": {
+    "text": {
+      "0": "Next "
+    }
+  },
+  "t70": {
+    "attrs": {
+      "aria-label": "The pipeline"
+    }
+  },
+  "t71": {
+    "text": {
+      "0": "Hybrid retrieval"
+    }
+  },
+  "t72": {
+    "text": {
+      "0": "Dense and BM25 retrieval merge into a pool of 5 candidates through RRF."
+    }
+  },
+  "t73": {
+    "text": {
+      "0": "Contextual reranking"
+    }
+  },
+  "t74": {
+    "text": {
+      "0": "Add neighboring context to clarify the hotel budget; retain 4 relevant candidates."
+    }
+  },
+  "t75": {
+    "text": {
+      "0": "Within 3 slots, select transport, hotel budget, and hotel location evidence."
+    }
+  },
+  "t76": {
+    "text": {
+      "0": "Evidence assembly"
+    }
+  },
+  "t77": {
+    "text": {
+      "0": "Expand context and deduplicate, then pass original text and sources to the agent."
+    }
+  },
+  "t78": {
+    "text": {
+      "0": "Illustrative records and ordering. MemPursuit selects with vector residuals in the actual system."
+    }
+  },
+  "t79": {
+    "text": {
+      "0": "Read the algorithm "
+    }
+  },
+  "t80": {
+    "text": {
+      "0": "Improve the harness through evaluation"
+    }
+  },
+  "t81": {
+    "text": {
+      "0": "Harness RSI iteratively improves configuration values, module order, and strategy implementations using evaluation feedback."
+    }
+  },
+  "t82": {
+    "text": {
+      "0": "OFFLINE OPTIMIZATION"
+    }
+  },
+  "t83": {
+    "text": {
+      "0": "Select a stage to follow one improvement cycle."
+    }
+  },
+  "t84": {
+    "attrs": {
+      "aria-label": "RSI improvement cycle"
+    }
+  },
+  "t85": {
+    "text": {
+      "0": "Diagnose"
+    }
+  },
+  "t86": {
+    "text": {
+      "0": "Read per-question feedback"
+    }
+  },
+  "t87": {
+    "text": {
+      "0": "Propose"
+    }
+  },
+  "t88": {
+    "text": {
+      "0": "Change one specific item"
+    }
+  },
+  "t89": {
+    "text": {
+      "0": "Evaluate"
+    }
+  },
+  "t90": {
+    "text": {
+      "0": "Compare the full pipeline"
+    }
+  },
+  "t91": {
+    "text": {
+      "0": "Retain & iterate"
+    }
+  },
+  "t92": {
+    "text": {
+      "0": "Build on validated versions"
+    }
+  },
+  "t93": {
+    "text": {
+      "0": "01 / Diagnose"
+    }
+  },
+  "t94": {
+    "text": {
+      "0": "Locate where useful evidence is lost"
+    }
+  },
+  "t95": {
+    "text": {
+      "0": "Inspect per-question results, stage-level rankings, and final output positions to trace failures to a specific part of retrieval."
+    }
+  },
+  "t96": {
+    "text": {
+      "0": "INPUT TO THIS ROUND"
+    }
+  },
+  "t97": {
+    "text": {
+      "0": "Current configuration · Candidate counts"
+    }
+  },
+  "t98": {
+    "text": {
+      "0": "Retrieve"
+    }
+  },
+  "t99": {
+    "text": {
+      "0": "Lightweight A"
+    }
+  },
+  "t100": {
+    "text": {
+      "0": "Contextual B"
+    }
+  },
+  "t101": {
+    "text": {
+      "0": "Return"
+    }
+  },
+  "t102": {
+    "text": {
+      "0": "For example, if A discards useful evidence early, B never gets a chance to assess it in context."
+    }
+  },
+  "t103": {
+    "text": {
+      "0": "Per-question coverage"
+    }
+  },
+  "t104": {
+    "text": {
+      "0": "Stage-level ranks"
+    }
+  },
+  "t105": {
+    "text": {
+      "0": "Final output positions"
+    }
+  },
+  "t106": {
+    "text": {
+      "0": "02 / Propose"
+    }
+  },
+  "t107": {
+    "text": {
+      "0": "Propose changes that can be compared"
+    }
+  },
+  "t108": {
+    "text": {
+      "0": "An agent generates candidates within a defined scope. Change one specific item at a time where possible so its effect can be traced."
+    }
+  },
+  "t109": {
+    "text": {
+      "0": "CHANGE SCOPE AND EXAMPLES"
+    }
+  },
+  "t110": {
+    "text": {
+      "0": "Parameters"
+    }
+  },
+  "t111": {
+    "text": {
+      "0": "Adjust module configuration values"
+    }
+  },
+  "t112": {
+    "text": {
+      "0": "Example: change stage-one candidate retention from 200 to 300."
+    }
+  },
+  "t113": {
+    "text": {
+      "0": "Module order"
+    }
+  },
+  "t114": {
+    "text": {
+      "0": "Reorder module execution"
+    }
+  },
+  "t115": {
+    "text": {
+      "0": "Example: switch lightweight reranking A → contextual reranking B to B → A."
+    }
+  },
+  "t116": {
+    "text": {
+      "0": "Strategy implementation"
+    }
+  },
+  "t117": {
+    "text": {
+      "0": "Change a module’s internal logic"
+    }
+  },
+  "t118": {
+    "text": {
+      "0": "Example: replace a fixed context window with adaptive expansion based on references, conditions, and semantic boundaries."
+    }
+  },
+  "t119": {
+    "text": {
+      "0": "03 / Evaluate"
+    }
+  },
+  "t120": {
+    "text": {
+      "0": "Evaluate candidates under one protocol"
+    }
+  },
+  "t121": {
+    "text": {
+      "0": "Compare full retrieval pipelines on the same data and protocol, tracking evidence coverage, output length, and retrieval time."
+    }
+  },
+  "t122": {
+    "text": {
+      "0": "SHARED EVALUATION CONDITIONS"
+    }
+  },
+  "t123": {
+    "text": {
+      "0": "Check"
+    }
+  },
+  "t124": {
+    "text": {
+      "0": "Comparison"
+    }
+  },
+  "t125": {
+    "text": {
+      "0": "Evidence coverage"
+    }
+  },
+  "t126": {
+    "text": {
+      "0": "Measure annotated-evidence recall on the same development samples"
+    }
+  },
+  "t127": {
+    "text": {
+      "0": "Length and time"
+    }
+  },
+  "t128": {
+    "text": {
+      "0": "Track output length and full retrieval time against budget constraints"
+    }
+  },
+  "t129": {
+    "text": {
+      "0": "Transfer and QA"
+    }
+  },
+  "t130": {
+    "text": {
+      "0": "Check candidates on independent validation data and end-to-end question answering"
+    }
+  },
+  "t131": {
+    "text": {
+      "0": "For code changes, check interfaces and example behavior before retrieval evaluation."
+    }
+  },
+  "t132": {
+    "text": {
+      "0": "04 / Retain & iterate"
+    }
+  },
+  "t133": {
+    "text": {
+      "0": "Keep useful changes and iterate"
+    }
+  },
+  "t134": {
+    "text": {
+      "0": "Use evaluation to select candidates. Save the model, configuration, data split, and code version, then refine the retained solutions."
+    }
+  },
+  "t135": {
+    "text": {
+      "0": "PARAMETER SEARCH EXAMPLE"
+    }
+  },
+  "t136": {
+    "text": {
+      "0": "Candidates within budget"
+    }
+  },
+  "t137": {
+    "text": {
+      "0": "Rank by evaluation results"
+    }
+  },
+  "t138": {
+    "text": {
+      "0": "Retained configuration 1"
+    }
+  },
+  "t139": {
+    "text": {
+      "0": "Vary one parameter each"
+    }
+  },
+  "t140": {
+    "text": {
+      "0": "Retained configuration 2"
+    }
+  },
+  "t141": {
+    "text": {
+      "0": "Vary one parameter each"
+    }
+  },
+  "t142": {
+    "text": {
+      "0": "Evaluate new candidates in the next round"
+    }
+  },
+  "t143": {
+    "text": {
+      "0": "beam width = 2: keep two configurations for further expansion."
+    }
+  },
+  "t144": {
+    "text": {
+      "0": "Retained versions and evaluation feedback start the next round"
+    }
+  },
+  "t145": {
+    "attrs": {
+      "aria-label": "RSI stage controls"
+    }
+  },
+  "t146": {
+    "text": {
+      "0": "← Previous"
+    }
+  },
+  "t147": {
+    "text": {
+      "0": "Next →"
+    }
+  },
+  "t148": {
+    "text": {
+      "0": "Illustrative parameters and process; evaluation determines which candidates are retained."
+    }
+  },
+  "t149": {
+    "text": {
+      "0": "Read about Harness RSI "
+    }
+  },
+  "t150": {
+    "text": {
+      "0": "From evidence recall to task performance"
+    }
+  },
+  "t151": {
+    "text": {
+      "0": "Experimental setup and analysis "
+    }
+  },
+  "t152": {
+    "text": {
+      "0": "Open-source textual memory"
+    }
+  },
+  "t153": {
+    "text": {
+      "0": "Overall score "
+    }
+  },
+  "t154": {
+    "text": {
+      "0": "Official results under a shared evaluation protocol."
+    }
+  },
+  "t155": {
+    "text": {
+      "0": "View the leaderboard "
+    }
+  },
+  "t156": {
+    "attrs": {
+      "aria-label": "Local evidence recall, on a 0–100% axis: InvMem with small2big reaches 91.51%; PaiMem reaches 97.24%, a gain of 5.73 percentage points."
+    }
+  },
+  "t157": {
+    "text": {
+      "0": "small2big variant"
+    }
+  },
+  "t158": {
+    "text": {
+      "0": "Both use BAAI/bge-small-en-v1.5 and top-k=100 with comparable output lengths. Full-dataset results include samples used for tuning and selection. This metric measures annotated evidence recall; answer accuracy is evaluated separately. pp = percentage points."
+    }
+  },
+  "t159": {
+    "text": {
+      "0": "Read, reproduce, and build"
+    }
+  },
+  "t160": {
+    "text": {
+      "0": "Algorithm design, experiments, and deployment"
+    }
+  },
+  "t161": {
+    "text": {
+      "0": "Technical report ",
+      "1": " English"
+    }
+  },
+  "t162": {
+    "html": "PaiMem: Enhancing Long-Term Agent Memory with Complementary Evidence Selection"
+  },
+  "t163": {
+    "text": {
+      "0": "Explore three challenges in memory retrieval, Small-to-Big contextual modeling, MemPursuit, offline Harness RSI, and the experimental results and deployment trade-offs."
+    }
+  },
+  "t164": {
+    "text": {
+      "0": "7 chapters · 6 figures"
+    }
+  },
+  "t165": {
+    "text": {
+      "0": "Read the report "
+    }
+  },
+  "t166": {
+    "text": {
+      "0": "Bring long-term memory to your agent"
+    }
+  },
+  "t167": {
+    "text": {
+      "0": "Get the code, configuration guides, and evaluation tools to reproduce and explore."
+    }
+  },
+  "t168": {
+    "text": {
+      "0": "Get started on GitHub "
+    }
+  },
+  "rsi-parameter-scope": {
+    "text": {
+      "0": "Search configuration values such as candidate counts, context windows, fusion weights, and filtering thresholds within the existing processing logic."
+    }
+  },
+  "rsi-order-scope": {
+    "text": {
+      "0": "Reorder existing modules within interface and dependency constraints, changing the candidate sets each stage receives and processes."
+    }
+  },
+  "rsi-strategy-scope": {
+    "text": {
+      "0": "Edit code to change context construction, scoring, evidence selection, or output assembly rules while preserving the agreed interfaces and output structure."
+    }
+  }
+}</script>
+</body>
+</html>
