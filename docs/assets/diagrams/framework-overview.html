@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaiMem framework overview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eaf0f3; color: #203e50; font-family: Arial, "PingFang SC", sans-serif; }
+    nav { max-width: 1920px; margin: 20px auto; padding: 0 24px; display: flex; align-items: center; gap: 12px; }
+    nav strong { margin-right: auto; }
+    button { border: 1px solid #91a7b3; border-radius: 6px; padding: 8px 14px; color: #244b61; background: white; cursor: pointer; }
+    button[aria-pressed="true"] { background: #285c76; color: white; }
+    main { margin: 0 auto 28px; max-width: 1920px; background: white; }
+    #overview { display: block; width: 100%; height: auto; }
+    @media print { body { background: white; } nav { display: none; } main { margin: 0; } }
+  </style>
+</head>
+<body>
+  <nav aria-label="Figure language">
+    <strong>PaiMem · Framework overview</strong>
+    <button type="button" data-lang="en" aria-pressed="true">English</button>
+    <button type="button" data-lang="zh-CN" aria-pressed="false">简体中文</button>
+  </nav>
+  <main>
+    <!-- Edit the SVG geometry and the data-en / data-zh text below.
+         Export both locales with: python3 -B scripts/render_readme_diagrams.py -->
+    <svg xmlns="http://www.w3.org/2000/svg" id="overview" width="1920" height="1440" viewBox="0 0 1920 1440" role="img" aria-labelledby="figure-title figure-desc">
+      <title id="figure-title" data-en="PaiMem: memory writing, retrieval, and Harness RSI" data-zh="PaiMem：记忆写入、检索与 Harness RSI">PaiMem: memory writing, retrieval, and Harness RSI</title>
+      <desc id="figure-desc" data-en="Add chunks and embeds conversations. Search retrieves with dense and BM25 rankings, performs coarse ranking with RRF, then fine ranking with the MemReranker memory reranking model. MemPursuit selects candidates by residual correlation and refits their weights; a two-dimensional vector example shows m1 selected first, then m3 based on residual r = q - m1. Small2Big supplies same-session context. Harness RSI explores stage budgets, swaps any two compatible stages, and edits local retrieval strategies. An example moves MemPursuit directly after embedding retrieval. Fixed candidates are validated on data excluded from iteration and evaluated through end-to-end question answering." data-zh="Add 对历史对话分块、编码并保存。Search 通过向量检索与 BM25 召回，先进行 RRF 粗排，再由记忆重排序模型 MemReranker 精排。MemPursuit 按残差相关性选择候选并重拟合权重；二维向量示例展示先选择 m1，再根据残差 r = q - m1 选择 m3。Small2Big 提供同一会话的相邻上下文。Harness RSI 调整阶段预算、交换任意两个兼容阶段的顺序，并修改局部检索策略；顺序示例将 MemPursuit 提前用于 embedding 检索结果。固定候选方案后，使用未参与迭代的数据进行验证，再结合端到端问答效果选型。">Add chunks and embeds conversations. Search retrieves with dense and BM25 rankings, performs coarse ranking with RRF, then fine ranking with the MemReranker memory reranking model. MemPursuit selects candidates by residual correlation and refits their weights; a two-dimensional vector example shows m1 selected first, then m3 based on residual r = q - m1. Small2Big supplies same-session context. Harness RSI explores stage budgets, swaps any two compatible stages, and edits local retrieval strategies. An example moves MemPursuit directly after embedding retrieval. Fixed candidates are validated on data excluded from iteration and evaluated through end-to-end question answering.</desc>
+      <defs>
+<marker id="vector-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9 Z" fill="#5f91b1"/></marker>
+<marker id="vector-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9 Z" fill="#b6cbd9"/></marker>
+
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9 Z" fill="#46687b" /></marker>
+        <marker id="context-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9 Z" fill="#3e7f73" /></marker>
+        <marker id="improve-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9 Z" fill="#ad8240" /></marker>
+        <style>
+          text { font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #203e50; font-size: 21px; }
+          .brand { font-size: 44px; font-weight: 750; letter-spacing: -1.6px; }
+          .subtitle { font-size: 28px; fill: #59717f; }
+
+          .panel { fill: #f5f9fb; stroke: #8ba4b1; stroke-width: 2; }
+          .panel-head { fill: #2d637d; }
+          .head { font-size: 26px; font-weight: 700; fill: white; }
+          .api { font-size: 20px; fill: #dfedf3; font-family: "Courier New", monospace; }
+          .card { fill: white; stroke: #91a9b5; stroke-width: 2; }
+          .label { font-size: 24px; font-weight: 700; }
+          .small { font-size: 20px; fill: #59717f; }
+          .tiny { font-size: 19px; fill: #59717f; }
+          .teal { fill: #327869; }
+          .warm { fill: #956b2f; }
+          .flow { fill: none; stroke: #46687b; stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; marker-end: url(#arrow); }
+          .context { fill: none; stroke: #3e7f73; stroke-width: 2.5; stroke-dasharray: 7 6; stroke-linejoin: round; marker-end: url(#context-arrow); }
+          .improve { fill: none; stroke: #ad8240; stroke-width: 3; stroke-linejoin: round; marker-end: url(#improve-arrow); }
+          .icon { fill: none; stroke: #53778a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+          .center { text-anchor: middle; }
+          .mini { font-size: 21px; font-weight: 600; }
+          .rank-link { fill: none; stroke-width: 2; opacity: .75; }
+          .head-note { font-size: 20px; fill: #dfedf3; }
+          .micro { font-size: 18px; fill: #59717f; }
+          .body-text { font-size: 22px; }
+          .edit-link { fill: none; stroke: #ad8240; stroke-width: 2.5; }
+        </style>
+      </defs>
+      <rect width="1920" height="1440" fill="white"/>
+      <!-- 4:3 composition. Each module uses its own positions and fixed-size symbols. -->
+      <text x="32" y="64" class="brand" text-anchor="start">PaiMem</text>
+      <text x="236" y="62" class="subtitle" text-anchor="start">Long-Term Memory with Hybrid Retrieval and Context-Aware Evidence Selection</text>
+      <!-- 01 / Add. -->
+      <rect x="32" y="100" width="280" height="660" rx="10" fill="#f5f9fb" stroke="#8ba4b1" stroke-width="1.8"/>
+      <path d="M42 100 H302 Q312 100 312 110 V148 H32 V110 Q32 100 42 100" fill="#2d637d"/>
+      <text x="50" y="133" class="head" text-anchor="start" data-en="01  Add" data-zh="01  Add · 写入">01  Add</text>
+      <text x="292" y="132" class="api" text-anchor="end">/add</text>
+      <g data-box="52 184 240 104" id="add-history">
+      <rect x="52" y="184" width="240" height="104" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <path d="M68 204 H98 V226 H84 L76 234 V226 H68 Z" class="icon" fill="#dcebf3" data-icon="chat"/>
+      <path d="M90 218 H114 V236 H106 L100 242 V236 H90 Z" class="icon" fill="#f5dfb9" data-icon="chat"/>
+      <text x="128" y="224" class="label" text-anchor="start" data-en="Chat history" data-zh="历史对话">Chat history</text>
+      <text x="172" y="266" class="small" text-anchor="middle" data-en="User + assistant" data-zh="用户与助手的原始消息">User + assistant</text>
+      </g>
+      <path d="M172 288 V338" class="flow"/>
+      <g data-box="52 338 240 112" id="add-chunk">
+      <rect x="52" y="338" width="240" height="112" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="172" y="374" class="label" text-anchor="middle" data-en="Chunk &amp; embed" data-zh="分块与向量编码">Chunk &amp; embed</text>
+      <rect x="92" y="398" width="28" height="28" rx="4" fill="#deebf3" stroke="#6d91a4" stroke-width="1.3" data-icon="document"/>
+      <path d="M99 406 H113 M99 414 H108" class="icon"/>
+      <path d="M132 412 H160 M153 407 L160 412 L153 417" class="icon"/>
+      <rect x="180" y="408" width="12" height="22" rx="2" fill="#81a7bd" stroke="none" stroke-width="1.8"/>
+      <rect x="200" y="402" width="12" height="28" rx="2" fill="#b6d0df" stroke="none" stroke-width="1.8"/>
+      <rect x="220" y="396" width="12" height="34" rx="2" fill="#4d829f" stroke="none" stroke-width="1.8"/>
+      <rect x="240" y="412" width="12" height="18" rx="2" fill="#b6d0df" stroke="none" stroke-width="1.8"/>
+      </g>
+      <path d="M172 450 V500" class="flow"/>
+      <g data-box="52 500 240 176" id="add-store">
+      <rect x="52" y="500" width="240" height="176" rx="7" fill="#e5eff5" stroke="#7296a9" stroke-width="1.8"/>
+      <path d="M72 531 V561 C72 575 114 575 114 561 V531" class="icon" fill="#f9fcfe" data-icon="store"/>
+      <ellipse cx="93" cy="531" rx="21" ry="7" fill="#cadfea" class="icon" data-icon="store"/>
+      <path d="M72 545 C72 559 114 559 114 545" class="icon"/>
+      <text x="124" y="550" class="label" text-anchor="start" data-en="Memory store" data-zh="记忆存储">Memory store</text>
+      <text x="172" y="602" class="body-text" text-anchor="middle" data-en="Chunks + vectors" data-zh="原文片段与向量">Chunks + vectors</text>
+      <text x="172" y="644" class="small" text-anchor="middle" data-en="Session · role · time" data-zh="会话 · 角色 · 时间">Session · role · time</text>
+      </g>
+      <text x="172" y="720" class="small" text-anchor="middle" data-en="Preserve source details" data-zh="保留原始信息与来源">Preserve source details</text>
+      <!-- 02 / Search. Native candidate cells keep their proportions across stages. -->
+      <rect x="336" y="100" width="1552" height="660" rx="10" fill="#f5f9fb" stroke="#8ba4b1" stroke-width="1.8"/>
+      <path d="M346 100 H1878 Q1888 100 1888 110 V148 H336 V110 Q336 100 346 100" fill="#2d637d"/>
+      <text x="354" y="133" class="head" text-anchor="start" data-en="02  Search · Context-aware evidence selection" data-zh="02  Search · 上下文感知的证据选择">02  Search · Context-aware evidence selection</text>
+      <text x="1868" y="132" class="api" text-anchor="end">/search</text>
+      <rect x="360" y="172" width="264" height="44" rx="22" fill="#e1edf5" stroke="#80a4ba" stroke-width="1.8"/>
+      <text x="492" y="201" class="label" text-anchor="middle" data-en="Query" data-zh="Query · 当前问题">Query</text>
+      <path d="M492 216 V244" class="flow"/>
+      <text x="656" y="199" class="small" text-anchor="start" data-en="Default pipeline · illustrative candidates" data-zh="默认流程 · 候选示意">Default pipeline · illustrative candidates</text>
+      <text x="1864" y="199" class="tiny" text-anchor="end" data-en="Same ID = same passage; vectors shown in 2D" data-zh="相同编号代表同一片段；向量以二维示意">Same ID = same passage; vectors shown in 2D</text>
+      <path d="M292 564 H324 V430 H360" class="flow"/>
+      <g data-box="360 244 264 360" id="search-hybrid">
+      <rect x="360" y="244" width="264" height="360" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="492" y="282" class="label" text-anchor="middle" data-en="Hybrid retrieval" data-zh="混合检索">Hybrid retrieval</text>
+      <text x="424" y="318" class="small" text-anchor="middle" data-en="Dense" data-zh="向量">Dense</text>
+      <text x="560" y="318" class="small" text-anchor="middle">BM25</text>
+      <rect x="378" y="336" width="92" height="30" rx="4" fill="#cfe3f2" stroke="#6e9bb7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="424.0" y="358.0" class="mini" text-anchor="middle">m1</text>
+      <rect x="514" y="336" width="92" height="30" rx="4" fill="#d4eade" stroke="#739e88" stroke-width="1.3" data-shape="candidate"/>
+      <text x="560.0" y="358.0" class="mini" text-anchor="middle">m3</text>
+      <rect x="378" y="378" width="92" height="30" rx="4" fill="#e0edf7" stroke="#8db0c7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="424.0" y="400.0" class="mini" text-anchor="middle">m2</text>
+      <rect x="514" y="378" width="92" height="30" rx="4" fill="#cfe3f2" stroke="#6e9bb7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="560.0" y="400.0" class="mini" text-anchor="middle">m1</text>
+      <rect x="378" y="420" width="92" height="30" rx="4" fill="#d4eade" stroke="#739e88" stroke-width="1.3" data-shape="candidate"/>
+      <text x="424.0" y="442.0" class="mini" text-anchor="middle">m3</text>
+      <rect x="514" y="420" width="92" height="30" rx="4" fill="#ecebf2" stroke="#a7a3b6" stroke-width="1.3" data-shape="candidate"/>
+      <text x="560.0" y="442.0" class="mini" text-anchor="middle">m4</text>
+      <rect x="378" y="462" width="92" height="30" rx="4" fill="#ecebf2" stroke="#a7a3b6" stroke-width="1.3" data-shape="candidate"/>
+      <text x="424.0" y="484.0" class="mini" text-anchor="middle">m4</text>
+      <rect x="514" y="462" width="92" height="30" rx="4" fill="#e0edf7" stroke="#8db0c7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="560.0" y="484.0" class="mini" text-anchor="middle">m2</text>
+      <path d="M424 492 V510 H492 V526" class="flow"/>
+      <path d="M560 492 V510 H492" class="icon"/>
+      <text x="492" y="548" class="small" text-anchor="middle" data-en="RRF · Coarse ranking" data-zh="RRF · 粗排">RRF · Coarse ranking</text>
+      <rect x="372" y="560" width="57" height="30" rx="4" fill="#cfe3f2" stroke="#6e9bb7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="400.5" y="582.0" class="mini" text-anchor="middle">m1</text>
+      <rect x="433" y="560" width="57" height="30" rx="4" fill="#d4eade" stroke="#739e88" stroke-width="1.3" data-shape="candidate"/>
+      <text x="461.5" y="582.0" class="mini" text-anchor="middle">m3</text>
+      <rect x="494" y="560" width="57" height="30" rx="4" fill="#e0edf7" stroke="#8db0c7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="522.5" y="582.0" class="mini" text-anchor="middle">m2</text>
+      <rect x="555" y="560" width="57" height="30" rx="4" fill="#ecebf2" stroke="#a7a3b6" stroke-width="1.3" data-shape="candidate"/>
+      <text x="583.5" y="582.0" class="mini" text-anchor="middle">m4</text>
+      </g>
+      <path d="M612 575 H640 V430 H656" class="flow"/>
+      <g data-box="656 244 336 360" id="search-rerank">
+      <rect x="656" y="244" width="336" height="360" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="824" y="282" class="label" text-anchor="middle">MemReranker</text>
+      <text x="824" y="318" class="small" text-anchor="middle" data-en="Memory reranking model" data-zh="记忆重排序模型">Memory reranking model</text>
+      <text x="728" y="350" class="tiny" text-anchor="middle" data-en="Coarse input" data-zh="粗排输入">Coarse input</text>
+      <text x="922" y="350" class="tiny" text-anchor="middle" data-en="Fine output" data-zh="精排输出">Fine output</text>
+      <path d="M774 383 C808 383 842 383 876 383" class="rank-link" stroke="#6e9bb7"/>
+      <path d="M774 427 C808 427 842 471 876 471" class="rank-link" stroke="#739e88"/>
+      <path d="M774 471 C808 471 842 427 876 427" class="rank-link" stroke="#8db0c7"/>
+      <path d="M774 515 C808 515 842 515 876 515" class="rank-link" stroke="#a7a3b6"/>
+      <rect x="682" y="368" width="92" height="30" rx="4" fill="#cfe3f2" stroke="#6e9bb7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="728.0" y="390.0" class="mini" text-anchor="middle">m1</text>
+      <rect x="682" y="412" width="92" height="30" rx="4" fill="#d4eade" stroke="#739e88" stroke-width="1.3" data-shape="candidate"/>
+      <text x="728.0" y="434.0" class="mini" text-anchor="middle">m3</text>
+      <rect x="682" y="456" width="92" height="30" rx="4" fill="#e0edf7" stroke="#8db0c7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="728.0" y="478.0" class="mini" text-anchor="middle">m2</text>
+      <rect x="682" y="500" width="92" height="30" rx="4" fill="#ecebf2" stroke="#a7a3b6" stroke-width="1.3" data-shape="candidate"/>
+      <text x="728.0" y="522.0" class="mini" text-anchor="middle">m4</text>
+      <rect x="876" y="368" width="92" height="30" rx="4" fill="#cfe3f2" stroke="#6e9bb7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="922.0" y="390.0" class="mini" text-anchor="middle">m1</text>
+      <rect x="876" y="412" width="92" height="30" rx="4" fill="#e0edf7" stroke="#8db0c7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="922.0" y="434.0" class="mini" text-anchor="middle">m2</text>
+      <rect x="876" y="456" width="92" height="30" rx="4" fill="#d4eade" stroke="#739e88" stroke-width="1.3" data-shape="candidate"/>
+      <text x="922.0" y="478.0" class="mini" text-anchor="middle">m3</text>
+      <rect x="876" y="500" width="92" height="30" rx="4" fill="#f2f4f5" stroke="#c7d0d5" stroke-width="1.3" data-shape="candidate"/>
+      <text x="922.0" y="522.0" class="mini" text-anchor="middle">m4</text>
+      <path d="M866 493 H978" class="icon" stroke-dasharray="5 4"/>
+      <text x="824" y="562" class="small" text-anchor="middle" data-en="Keep the candidate pool" data-zh="保留候选池">Keep the candidate pool</text>
+      <text x="824" y="590" class="small teal" text-anchor="middle" data-en="Contextual text" data-zh="使用上下文文本">Contextual text</text>
+      </g>
+      <path d="M992 430 H1024" class="flow"/>
+      <g data-box="1024 244 336 360" id="search-pursuit">
+      <rect x="1024" y="244" width="336" height="360" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="1192" y="282" class="label" text-anchor="middle">MemPursuit</text>
+      <text x="1192" y="318" class="small" text-anchor="middle" data-en="Residual-guided selection" data-zh="残差引导互补选择">Residual-guided selection</text>
+      <!-- Unit vectors: q=50°, m1=25°, m2=12°, m3=105°. First select m1; r=q-m1 favors m3 over m2. -->
+      <path d="M1052 510 H1334 M1128 524 V340" class="icon" style="stroke: #d6e0e5; stroke-width: 1.4"/>
+      <path d="M1128 510 L1264.9 480.9" class="flow" style="stroke: #b6cbd9; stroke-width: 2; marker-end: url(#vector-muted)"/>
+      <path d="M1128 510 L1254.9 450.8" class="flow" style="stroke: #5f91b1; marker-end: url(#vector-blue)"/>
+      <path d="M1128 510 L1091.8 374.8" class="flow" style="stroke: #3e7f73; marker-end: url(#context-arrow)"/>
+      <path d="M1128 510 L1218.0 402.8" class="flow"/>
+      <path d="M1254.9 450.8 L1218.0 402.8" class="improve" stroke-dasharray="5 4"/>
+      <circle cx="1128" cy="510" r="3.2" fill="#6b8797"/>
+      <text x="1112" y="532" class="micro" text-anchor="middle">0</text>
+      <text x="1221" y="386" class="mini" text-anchor="middle">q</text>
+      <text x="1281" y="453" class="mini" text-anchor="middle" style="fill: #4e83a3">m1</text>
+      <text x="1290" y="490" class="mini" text-anchor="middle" style="fill: #8daaba">m2</text>
+      <text x="1088" y="358" class="mini teal" text-anchor="middle">m3</text>
+      <text x="1288" y="400" class="micro warm" text-anchor="middle">r = q − m1</text>
+      <text x="1192" y="565" class="small warm" text-anchor="middle" data-en="m1 → residual r → m3" data-zh="m1 → 残差 r → m3">m1 → residual r → m3</text>
+      <text x="1192" y="590" class="small" text-anchor="middle" data-en="Refit weights; update residual" data-zh="重拟合权重，更新残差">Refit weights; update residual</text>
+      </g>
+      <path d="M1360 430 H1392" class="flow"/>
+      <g data-box="1392 244 472 488" id="search-pack">
+      <rect x="1392" y="244" width="472" height="488" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="1628" y="282" class="label" text-anchor="middle" data-en="Pack &amp; return" data-zh="组织并返回证据">Pack &amp; return</text>
+      <text x="1628" y="320" class="small" text-anchor="middle" data-en="Expand context" data-zh="扩展上下文">Expand context</text>
+      <rect x="1454" y="350" width="92" height="32" rx="4" fill="#cfe3f2" stroke="#6e9bb7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1500.0" y="373.0" class="mini" text-anchor="middle">m1</text>
+      <rect x="1694" y="350" width="92" height="32" rx="4" fill="#d4eade" stroke="#739e88" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1740.0" y="373.0" class="mini" text-anchor="middle">m3</text>
+      <path d="M1500 382 V418" class="flow"/>
+      <path d="M1740 382 V418" class="flow"/>
+      <rect x="1433" y="418" width="42" height="30" rx="4" fill="#e8f0f4" stroke="#9eb5c1" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1454.0" y="440.0" class="mini" text-anchor="middle">m0</text>
+      <rect x="1479" y="418" width="42" height="30" rx="4" fill="#cfe3f2" stroke="#6e9bb7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1500.0" y="440.0" class="mini" text-anchor="middle">m1</text>
+      <rect x="1525" y="418" width="42" height="30" rx="4" fill="#e0edf7" stroke="#b58a40" stroke-width="1.8" data-shape="candidate"/>
+      <text x="1546.0" y="440.0" class="mini" text-anchor="middle">m2</text>
+      <rect x="1673" y="418" width="42" height="30" rx="4" fill="#e0edf7" stroke="#b58a40" stroke-width="1.8" data-shape="candidate"/>
+      <text x="1694.0" y="440.0" class="mini" text-anchor="middle">m2</text>
+      <rect x="1719" y="418" width="42" height="30" rx="4" fill="#d4eade" stroke="#739e88" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1740.0" y="440.0" class="mini" text-anchor="middle">m3</text>
+      <rect x="1765" y="418" width="42" height="30" rx="4" fill="#ecebf2" stroke="#a7a3b6" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1786.0" y="440.0" class="mini" text-anchor="middle">m4</text>
+      <path d="M1500 448 V470 H1628 M1740 448 V470 H1628" class="icon"/>
+      <text x="1628" y="505" class="small" text-anchor="middle" data-en="Merge overlaps" data-zh="合并重叠片段">Merge overlaps</text>
+      <rect x="1503" y="526" width="42" height="30" rx="4" fill="#e8f0f4" stroke="#9eb5c1" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1524.0" y="548.0" class="mini" text-anchor="middle">m0</text>
+      <rect x="1555" y="526" width="42" height="30" rx="4" fill="#cfe3f2" stroke="#6e9bb7" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1576.0" y="548.0" class="mini" text-anchor="middle">m1</text>
+      <rect x="1607" y="526" width="42" height="30" rx="4" fill="#e0edf7" stroke="#b58a40" stroke-width="1.8" data-shape="candidate"/>
+      <text x="1628.0" y="548.0" class="mini" text-anchor="middle">m2</text>
+      <rect x="1659" y="526" width="42" height="30" rx="4" fill="#d4eade" stroke="#739e88" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1680.0" y="548.0" class="mini" text-anchor="middle">m3</text>
+      <rect x="1711" y="526" width="42" height="30" rx="4" fill="#ecebf2" stroke="#a7a3b6" stroke-width="1.3" data-shape="candidate"/>
+      <text x="1732.0" y="548.0" class="mini" text-anchor="middle">m4</text>
+      <text x="1628" y="600" class="small" text-anchor="middle" data-en="Backfill remaining slots" data-zh="回填剩余名额">Backfill remaining slots</text>
+      <path d="M1628 614 V636 H1533 V660" class="flow"/>
+      <rect x="1428" y="660" width="210" height="48" rx="7" fill="#dcece3" stroke="#7ca294" stroke-width="1.8"/>
+      <text x="1533" y="692" class="label teal" text-anchor="middle" data-en="Top-k evidence" data-zh="Top-k 证据">Top-k evidence</text>
+      <path d="M1638 684 H1690" class="flow"/>
+      <text x="1765" y="645" class="small" text-anchor="middle" data-en="Downstream" data-zh="下游">Downstream</text>
+      <rect x="1690" y="660" width="150" height="48" rx="7" fill="#f8fbfd" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="1765" y="692" class="label" text-anchor="middle">Agent</text>
+      </g>
+      <path d="M292 644 H324 V698 H656" class="context"/>
+      <text x="492" y="680" class="small teal" text-anchor="middle" data-en="Same-session neighbors" data-zh="同一会话的相邻片段">Same-session neighbors</text>
+      <g data-box="656 652 704 80" id="search-context">
+      <rect x="656" y="652" width="704" height="80" rx="7" fill="#e9f3ef" stroke="#87aca0" stroke-width="1.8"/>
+      <text x="676" y="684" class="label teal" text-anchor="start">Small2Big</text>
+      <text x="676" y="712" class="tiny teal" text-anchor="start" data-en="Context at query time" data-zh="查询时扩展上下文">Context at query time</text>
+      <rect x="902" y="676" width="126" height="34" rx="5" fill="#f8fcfa" stroke="#a9bdb1" stroke-width="1.3"/>
+      <text x="965.0" y="700" class="body-text" text-anchor="middle" data-en="Previous" data-zh="前文">Previous</text>
+      <rect x="1048" y="676" width="138" height="34" rx="5" fill="#f6dfb6" stroke="#a9bdb1" stroke-width="1.3"/>
+      <text x="1117.0" y="700" class="body-text" text-anchor="middle" data-en="Candidate" data-zh="候选片段">Candidate</text>
+      <rect x="1206" y="676" width="132" height="34" rx="5" fill="#f8fcfa" stroke="#a9bdb1" stroke-width="1.3"/>
+      <text x="1272.0" y="700" class="body-text" text-anchor="middle" data-en="Next" data-zh="后文">Next</text>
+      <path d="M1028 693 H1048 M1186 693 H1206" class="icon"/>
+      </g>
+      <path d="M824 652 V604" class="context"/>
+      <path d="M1192 652 V604" class="context"/>
+      <text x="844" y="632" class="micro teal" text-anchor="start" data-en="Text" data-zh="文本">Text</text>
+      <text x="1212" y="632" class="micro teal" text-anchor="start" data-en="Re-embed" data-zh="重新编码">Re-embed</text>
+      <!-- 03 / Harness RSI. Each edit example is laid out independently. -->
+      <rect x="32" y="808" width="1392" height="568" rx="10" fill="#f5f9fb" stroke="#8ba4b1" stroke-width="1.8"/>
+      <path d="M42 808 H1414 Q1424 808 1424 818 V856 H32 V818 Q32 808 42 808" fill="#2d637d"/>
+      <text x="50" y="841" class="head" text-anchor="start" data-en="03  Harness RSI · Retrieval strategy iteration" data-zh="03  Harness RSI · 检索策略迭代">03  Harness RSI · Retrieval strategy iteration</text>
+      <g data-box="56 888 432 278" id="rsi-parameters">
+      <rect x="56" y="888" width="432" height="278" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="272" y="925" class="label" text-anchor="middle" data-en="Parameter search" data-zh="参数搜索">Parameter search</text>
+      <text x="272" y="960" class="small" text-anchor="middle" data-en="Vary one stage budget" data-zh="调整某一阶段的保留数量">Vary one stage budget</text>
+      <rect x="98" y="994" width="72" height="32" rx="4" fill="#edf3f7" stroke="#adc0cc" stroke-width="1.3"/>
+      <text x="134" y="1017" class="mini" text-anchor="middle">400</text>
+      <path d="M170 1010 H190" class="flow"/>
+      <rect x="190" y="994" width="72" height="32" rx="4" fill="#f5dfb5" stroke="#bd9f67" stroke-width="1.3"/>
+      <text x="226" y="1017" class="mini" text-anchor="middle">200</text>
+      <path d="M262 1010 H282" class="flow"/>
+      <rect x="282" y="994" width="72" height="32" rx="4" fill="#edf3f7" stroke="#adc0cc" stroke-width="1.3"/>
+      <text x="318" y="1017" class="mini" text-anchor="middle">80</text>
+      <path d="M354 1010 H374" class="flow"/>
+      <rect x="374" y="994" width="72" height="32" rx="4" fill="#edf3f7" stroke="#adc0cc" stroke-width="1.3"/>
+      <text x="410" y="1017" class="mini" text-anchor="middle">20</text>
+      <path d="M226 1026 V1052 H392 V1080 M226 1052 H152 V1080 M272 1052 V1080" class="icon"/>
+      <rect x="116" y="1080" width="72" height="32" rx="4" fill="#f5dfb5" stroke="#b99151" stroke-width="1.5"/>
+      <text x="152" y="1103" class="mini" text-anchor="middle">300</text>
+      <path d="M198 1097 l5 5 l11 -13" class="icon" style="stroke: #3e7f73" data-icon="check"/>
+      <rect x="236" y="1080" width="72" height="32" rx="4" fill="#f5dfb5" stroke="#b99151" stroke-width="1.5"/>
+      <text x="272" y="1103" class="mini" text-anchor="middle">250</text>
+      <path d="M318 1097 l5 5 l11 -13" class="icon" style="stroke: #3e7f73" data-icon="check"/>
+      <rect x="356" y="1080" width="72" height="32" rx="4" fill="#eff2f4" stroke="#bdc8cf" stroke-width="1.5"/>
+      <text x="392" y="1103" class="mini" text-anchor="middle">100</text>
+      <path d="M438 1090 l12 12 M450 1090 l-12 12" class="icon" data-icon="cross"/>
+      <text x="272" y="1150" class="tiny" text-anchor="middle" data-en="Retain → branch again" data-zh="保留候选 → 继续扩展">Retain → branch again</text>
+      </g>
+      <g data-box="512 888 432 278" id="rsi-order">
+      <rect x="512" y="888" width="432" height="278" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="728" y="925" class="label" text-anchor="middle" data-en="Module order" data-zh="模块顺序调整">Module order</text>
+      <text x="728" y="960" class="small" text-anchor="middle" data-en="Swap any two stages" data-zh="交换任意两个阶段的顺序">Swap any two stages</text>
+      <rect x="544" y="990" width="80" height="32" rx="4" fill="#d6e7f2" stroke="#94aeb8" stroke-width="1.5"/>
+      <text x="584" y="1013" class="mini" text-anchor="middle">Dense</text>
+      <path d="M624 1006 H678" class="flow"/>
+      <rect x="678" y="990" width="80" height="32" rx="4" fill="#f5dfb5" stroke="#94aeb8" stroke-width="1.5"/>
+      <text x="718" y="1013" class="mini" text-anchor="middle">R</text>
+      <path d="M758 1006 H812" class="flow"/>
+      <rect x="812" y="990" width="80" height="32" rx="4" fill="#dbece3" stroke="#94aeb8" stroke-width="1.5"/>
+      <text x="852" y="1013" class="mini" text-anchor="middle">MP</text>
+      <rect x="544" y="1080" width="80" height="32" rx="4" fill="#d6e7f2" stroke="#94aeb8" stroke-width="1.5"/>
+      <text x="584" y="1103" class="mini" text-anchor="middle">Dense</text>
+      <path d="M624 1096 H678" class="flow"/>
+      <rect x="678" y="1080" width="80" height="32" rx="4" fill="#dbece3" stroke="#94aeb8" stroke-width="1.5"/>
+      <text x="718" y="1103" class="mini" text-anchor="middle">MP</text>
+      <path d="M758 1096 H812" class="flow"/>
+      <rect x="812" y="1080" width="80" height="32" rx="4" fill="#f5dfb5" stroke="#94aeb8" stroke-width="1.5"/>
+      <text x="852" y="1103" class="mini" text-anchor="middle">R</text>
+      <path d="M718 1022 C718 1047 852 1055 852 1080" class="improve"/>
+      <path d="M852 1022 C852 1047 718 1055 718 1080" class="improve"/>
+      <text x="728" y="1135" class="micro" text-anchor="middle" data-en="Dense: embedding retrieval" data-zh="Dense：embedding 检索">Dense: embedding retrieval</text>
+      <text x="728" y="1157" class="micro" text-anchor="middle">R: MemReranker · MP: MemPursuit</text>
+      </g>
+      <g data-box="968 888 432 278" id="rsi-strategy">
+      <rect x="968" y="888" width="432" height="278" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="1184" y="925" class="label" text-anchor="middle" data-en="Local strategy edit" data-zh="局部策略修改">Local strategy edit</text>
+      <rect x="1358" y="903" width="28" height="26" rx="4" fill="#e3edf3" stroke="#91a9b5" stroke-width="1" data-icon="code"/>
+      <path d="M1367 909 l-5 6 l5 6 M1377 909 l5 6 l-5 6 M1375 907 l-5 16" class="icon"/>
+      <text x="1184" y="960" class="small" text-anchor="middle" data-en="Edit retrieval strategy code" data-zh="修改检索策略代码">Edit retrieval strategy code</text>
+      <text x="988" y="1012" class="tiny" text-anchor="start" data-en="Fixed window" data-zh="固定窗口">Fixed window</text>
+      <text x="988" y="1098" class="tiny" text-anchor="start" data-en="Adaptive" data-zh="条件扩展">Adaptive</text>
+      <rect x="1120" y="994" width="35" height="25" rx="4" fill="#f4f6f7" stroke="#a7beb4" stroke-width="1.3" data-icon="document"/>
+      <path d="M1127 1002 H1148 M1127 1010 H1143" class="icon"/>
+      <rect x="1167" y="994" width="35" height="25" rx="4" fill="#d8e9e1" stroke="#a7beb4" stroke-width="1.3" data-icon="document"/>
+      <path d="M1174 1002 H1195 M1174 1010 H1190" class="icon"/>
+      <rect x="1214" y="994" width="35" height="25" rx="4" fill="#f5dfb5" stroke="#b7955d" stroke-width="1.3" data-icon="document"/>
+      <path d="M1221 1002 H1242 M1221 1010 H1237" class="icon"/>
+      <rect x="1261" y="994" width="35" height="25" rx="4" fill="#d8e9e1" stroke="#a7beb4" stroke-width="1.3" data-icon="document"/>
+      <path d="M1268 1002 H1289 M1268 1010 H1284" class="icon"/>
+      <rect x="1308" y="994" width="35" height="25" rx="4" fill="#f4f6f7" stroke="#a7beb4" stroke-width="1.3" data-icon="document"/>
+      <path d="M1315 1002 H1336 M1315 1010 H1331" class="icon"/>
+      <rect x="1120" y="1080" width="35" height="25" rx="4" fill="#d8e9e1" stroke="#a7beb4" stroke-width="1.3" data-icon="document"/>
+      <path d="M1127 1088 H1148 M1127 1096 H1143" class="icon"/>
+      <rect x="1167" y="1080" width="35" height="25" rx="4" fill="#d8e9e1" stroke="#a7beb4" stroke-width="1.3" data-icon="document"/>
+      <path d="M1174 1088 H1195 M1174 1096 H1190" class="icon"/>
+      <rect x="1214" y="1080" width="35" height="25" rx="4" fill="#f5dfb5" stroke="#b7955d" stroke-width="1.3" data-icon="document"/>
+      <path d="M1221 1088 H1242 M1221 1096 H1237" class="icon"/>
+      <rect x="1261" y="1080" width="35" height="25" rx="4" fill="#d8e9e1" stroke="#a7beb4" stroke-width="1.3" data-icon="document"/>
+      <path d="M1268 1088 H1289 M1268 1096 H1284" class="icon"/>
+      <rect x="1308" y="1080" width="35" height="25" rx="4" fill="#f4f6f7" stroke="#a7beb4" stroke-width="1.3" data-icon="document"/>
+      <path d="M1315 1088 H1336 M1315 1096 H1331" class="icon"/>
+      <path d="M1167 1028 V1034 H1296 V1028 M1120 1113 V1119 H1296 V1113" class="icon"/>
+      <path d="M1302 1050 V1130" class="icon" stroke-dasharray="5 4"/>
+      <text x="1184" y="1150" class="tiny" text-anchor="middle" data-en="Example: adapt context boundaries" data-zh="示例：调整上下文扩展边界">Example: adapt context boundaries</text>
+      </g>
+      <path d="M272 1166 V1190 H432 V1216" class="improve"/>
+      <path d="M728 1166 V1190 H432 M1184 1166 V1190 H728" class="edit-link"/>
+      <g data-box="56 1216 192 100" id="rsi-current">
+      <rect x="56" y="1216" width="192" height="100" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="152" y="1250" class="label" text-anchor="middle" data-en="Current setup" data-zh="当前流程">Current setup</text>
+      <rect x="98" y="1284" width="28" height="18" rx="3" fill="#d8e7f0" stroke="#8ba6b5" stroke-width="1.2"/>
+      <rect x="146" y="1284" width="28" height="18" rx="3" fill="#d8e7f0" stroke="#8ba6b5" stroke-width="1.2"/>
+      <rect x="194" y="1284" width="28" height="18" rx="3" fill="#f1dbb6" stroke="#8ba6b5" stroke-width="1.2"/>
+      <path d="M126 1293 H146" class="flow"/>
+      <path d="M174 1293 H194" class="flow"/>
+      </g>
+      <g data-box="280 1216 304 100" id="rsi-propose">
+      <rect x="280" y="1216" width="304" height="100" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="432" y="1250" class="label" text-anchor="middle" data-en="Agent proposes" data-zh="Agent 提出修改">Agent proposes</text>
+      <text x="432" y="1288" class="small" text-anchor="middle" data-en="One change per candidate" data-zh="每个候选只改一项">One change per candidate</text>
+      </g>
+      <g data-box="616 1216 360 100" id="rsi-evaluate">
+      <rect x="616" y="1216" width="360" height="100" rx="7" fill="white" stroke="#91a9b5" stroke-width="1.8"/>
+      <text x="796" y="1249" class="label" text-anchor="middle" data-en="Evaluate pipeline" data-zh="运行流程并评测">Evaluate pipeline</text>
+      <text x="796" y="1280" class="small" text-anchor="middle" data-en="Recall + text length" data-zh="证据召回率 + 返回长度">Recall + text length</text>
+      <text x="796" y="1305" class="micro" text-anchor="middle" data-en="Development set" data-zh="迭代数据集">Development set</text>
+      </g>
+      <g data-box="1008 1216 392 100" id="rsi-retain">
+      <rect x="1008" y="1216" width="392" height="100" rx="7" fill="#f8ead1" stroke="#c1a36c" stroke-width="1.8"/>
+      <text x="1204" y="1250" class="label" text-anchor="middle" data-en="Retain candidates" data-zh="保留更优候选">Retain candidates</text>
+      <text x="1204" y="1288" class="small" text-anchor="middle" data-en="Keep better versions" data-zh="依据评测反馈筛选">Keep better versions</text>
+      </g>
+      <path d="M248 1266 H280" class="flow"/>
+      <path d="M584 1266 H616" class="flow"/>
+      <path d="M976 1266 H1008" class="flow"/>
+      <path d="M1204 1316 V1350 H152 V1316" class="improve"/>
+      <rect x="558" y="1336" width="260" height="28" rx="0" fill="#f5f9fb" stroke="none" stroke-width="1.8"/>
+      <text x="688" y="1357" class="small warm" text-anchor="middle" data-en="Next iteration" data-zh="进入下一轮迭代">Next iteration</text>
+      <rect x="1456" y="808" width="432" height="568" rx="10" fill="#edf5f1" stroke="#88aa9c" stroke-width="1.8"/>
+      <path d="M1466 808 H1878 Q1888 808 1888 818 V856 H1456 V818 Q1456 808 1466 808" fill="#3b786a"/>
+      <text x="1474" y="841" class="head" text-anchor="start" data-en="Validation &amp; selection" data-zh="验证与最终选型">Validation &amp; selection</text>
+      <path d="M1400 1266 H1440 V947 H1480" class="flow"/>
+      <g data-box="1480 888 384 118" id="validation-held-out">
+      <rect x="1480" y="888" width="384" height="118" rx="7" fill="white" stroke="#9cb7a9" stroke-width="1.8"/>
+      <text x="1672" y="925" class="label" text-anchor="middle" data-en="Validate fixed candidates" data-zh="固定候选方案后验证">Validate fixed candidates</text>
+      <text x="1672" y="960" class="small" text-anchor="middle" data-en="Data excluded from iteration" data-zh="使用未参与迭代的数据">Data excluded from iteration</text>
+      <text x="1672" y="987" class="tiny" text-anchor="middle" data-en="Check transfer to unseen samples" data-zh="检验改进能否迁移">Check transfer to unseen samples</text>
+      </g>
+      <path d="M1672 1006 V1050" class="flow"/>
+      <g data-box="1480 1050 384 140" id="validation-qa">
+      <rect x="1480" y="1050" width="384" height="140" rx="7" fill="white" stroke="#9cb7a9" stroke-width="1.8"/>
+      <text x="1672" y="1088" class="label" text-anchor="middle" data-en="End-to-end QA" data-zh="端到端问答评测">End-to-end QA</text>
+      <rect x="1504" y="1114" width="64" height="32" rx="4" fill="#e4eee9" stroke="#9db6a9" stroke-width="1.3"/>
+      <text x="1536" y="1137" class="mini" text-anchor="middle">Q</text>
+      <path d="M1568 1130 H1640" class="flow"/>
+      <rect x="1640" y="1114" width="64" height="32" rx="4" fill="#e4eee9" stroke="#9db6a9" stroke-width="1.3"/>
+      <text x="1672" y="1137" class="mini" text-anchor="middle">E</text>
+      <path d="M1704 1130 H1776" class="flow"/>
+      <rect x="1776" y="1114" width="64" height="32" rx="4" fill="#e4eee9" stroke="#9db6a9" stroke-width="1.3"/>
+      <text x="1808" y="1137" class="mini" text-anchor="middle">A</text>
+      <text x="1672" y="1170" class="tiny" text-anchor="middle" data-en="Question → evidence → answer" data-zh="问题 → 证据 → 回答">Question → evidence → answer</text>
+      </g>
+      <path d="M1672 1190 V1236" class="flow"/>
+      <rect x="1520" y="1236" width="304" height="64" rx="8" fill="#d3e7dc" stroke="#80a38f" stroke-width="1.8"/>
+      <text x="1672" y="1276" class="label teal" text-anchor="middle" data-en="Selected pipeline" data-zh="选定检索流程">Selected pipeline</text>
+      <text x="1672" y="1348" class="small" text-anchor="middle" data-en="Compare complete pipelines" data-zh="比较完整流程的效果">Compare complete pipelines</text>
+      <path d="M1824 1268 H1904 V784 H1672 V760" class="improve"/>
+      <text x="1650" y="793" class="small warm" text-anchor="end" data-en="Apply selected pipeline" data-zh="应用选定流程">Apply selected pipeline</text>
+      <!-- Legend. -->
+      <path d="M1244 1408 H1278" class="flow"/>
+      <text x="1290" y="1415" class="tiny" text-anchor="start" data-en="Flow" data-zh="流程">Flow</text>
+      <path d="M1400 1408 H1434" class="context"/>
+      <text x="1446" y="1415" class="tiny" text-anchor="start" data-en="Context" data-zh="上下文">Context</text>
+      <path d="M1585 1408 H1619" class="improve"/>
+      <text x="1631" y="1415" class="tiny" text-anchor="start" data-en="Offline improvement" data-zh="离线改进">Offline improvement</text>
+    </svg>
+  </main>
+  <script>
+    function setLanguage(language) {
+      const locale = language === 'zh-CN' ? 'zh-CN' : 'en';
+      document.documentElement.lang = locale;
+      document.querySelectorAll('[data-en][data-zh]').forEach(node => {
+        node.textContent = node.getAttribute(locale === 'en' ? 'data-en' : 'data-zh');
+      });
+      document.querySelectorAll('button[data-lang]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.lang === locale));
+      });
+    }
+    document.querySelectorAll('button[data-lang]').forEach(button => {
+      button.addEventListener('click', () => setLanguage(button.dataset.lang));
+    });
+    setLanguage(new URLSearchParams(location.search).get('lang') || 'en');
+  </script>
+</body>
+</html>
