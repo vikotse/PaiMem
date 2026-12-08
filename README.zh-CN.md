@@ -28,6 +28,8 @@ PaiMem 是一个面向 Agent 的长期记忆检索框架，结合混合检索与
 - 在 AML 第二期文本记忆赛道的 89 个参评开源方案中，PaiMem v0.1.0 以 60.41 分的综合成绩**排名第 4**。[第二期榜单](https://agentmemoryleaderboard.ai/results/cycle-2/#academic-textual)
 - 在 LoCoMo-refined 全量数据的本地对照中，返回文本长度相近时，Evidence Recall@100 从团队修改的 InvMem small2big 版的 **91.51%** 提升至 PaiMem 的 **97.24%**（**+5.73 个百分点**）。详见[实验条件](#3-评测结果与复现)。
 
+![PaiMem 全流程：Add 保存对话片段与向量；Search 通过混合检索、上下文重排和 MemPursuit 返回互补证据；离线 RSI 通过迭代评测与验证改进检索流程。](docs/assets/diagrams/framework-overview.zh-CN.png)
+
 ---
 
 ## 核心思路
@@ -37,8 +39,6 @@ PaiMem 将长期记忆读取建模为**查询条件下的上下文证据选择**
 - **保留原始信息，延后证据组织**：保留对话细节与来源，在查询时确定证据的用途，降低预先压缩造成的信息损失。
 - **解耦检索粒度与判断粒度**：以细粒度片段定位信息，以上下文扩展后的表示进行相关性判断和证据选择。
 - **联合考虑相关性与互补性**：通过重排评估候选相关性，并以 MemPursuit 的查询重构残差作为未覆盖信息的代理，选择补充性证据。
-
-![PaiMem 用 RRF 融合向量检索与 BM25 的结果，结合上下文重排片段，再由 MemPursuit 选择互补证据。](docs/assets/diagrams/search-pipeline.zh-CN.png)
 
 SIRA 查询扩展、NEAR 残差检索、角色过滤、冲突证据核验和长问题处理均为可选策略。Search 返回证据，回答生成与裁判属于独立评测流程。各策略细节见 [策略文档](docs/configuration.zh-CN.md#算法说明)。
 
@@ -121,9 +121,9 @@ curl --fail "$MEMORY_BASE_URL/search" \
 
 快速开始的预设使用 `text-embedding-v4`。本地 embedding 设置见[评测配置说明](docs/evaluation.zh-CN.md#已公布结果与评测配置)，数据准备、Recall 与端到端命令及续跑说明见[评测复现](docs/evaluation.zh-CN.md)。
 
-### PaiMem 的离线调优方法
+### Harness RSI
 
-离线递归自我改进（Recursive Self-Improvement，RSI）每轮测试单项改动，根据证据召回率和返回文本长度筛选候选配置，再通过端到端评测确定最终方案。这一方法借鉴了 [ModularRSI](https://arxiv.org/abs/2609.14857)，具体过程与示例见[技术报告](https://vikotse.github.io/PaiMem/report/#section-6)。
+Harness RSI 通过参数搜索、模块顺序调整和局部策略代码修改，迭代优化检索策略。Agent 每轮提出单项改动，根据证据召回率和返回文本长度筛选候选方案，再结合端到端问答效果确定最终流程。这一方法借鉴了 [ModularRSI](https://arxiv.org/abs/2609.14857)，具体过程与示例见[技术报告](https://vikotse.github.io/PaiMem/report/#section-6)。
 
 ### 效率对比
 
@@ -179,7 +179,7 @@ curl --fail "$MEMORY_BASE_URL/search" \
 | [MemPursuit — Recall What is Missing: Composing Evidence from Long-Term Agent Memory](https://github.com/FengQi-HITSZ/MemPursuit) | 改编固定预算 NumPy 证据选择算法 |
 | [SIRA](https://github.com/facebookresearch/sira) · [论文](https://arxiv.org/abs/2605.06647) | 查询扩展、DF 过滤及词法增强适配 |
 | [NEAR: Neighborhood-Aware Residuals for Memory Retrieval](https://arxiv.org/abs/2610.13314) | 可选邻域残差评分实现 |
-| [MemReranker](https://huggingface.co/IAAR-Shanghai/MemReranker-4B) · [论文](https://arxiv.org/abs/2605.06132) | 可选的记忆重排模型 |
+| [MemReranker](https://huggingface.co/IAAR-Shanghai/MemReranker-4B) · [论文](https://arxiv.org/abs/2605.06132) | 默认预设使用的记忆重排序模型 |
 | [Agent Memory Leaderboard](https://github.com/AML-memory/agent-memory-leaderboard) | 评测协议与外部 answer/judge pipeline |
 
 各策略在 PaiMem 中的实现见 [策略文档](docs/configuration.zh-CN.md#算法说明)。

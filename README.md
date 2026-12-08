@@ -28,6 +28,8 @@ PaiMem is a long-term memory retrieval framework for agents, combining hybrid re
 - PaiMem v0.1.0 **placed 4th among 89 entries** on the AML Cycle 2 open-source Textual Memory leaderboard, with an overall score of 60.41. [Cycle 2 standings](https://agentmemoryleaderboard.ai/results/cycle-2/#academic-textual)
 - In our local comparison on the full LoCoMo-refined dataset, Evidence Recall@100 rose from **91.51%** for our small2big variant of InvMem to **97.24%** for PaiMem (**+5.73 percentage points**), with similar returned text lengths. See [experimental conditions](#3-evaluation-results-and-reproduction).
 
+![PaiMem overview: Add stores conversation chunks and vectors; Search combines hybrid retrieval, contextual reranking, and MemPursuit to return complementary evidence; offline RSI iteratively improves and validates the retrieval pipeline.](docs/assets/diagrams/framework-overview.en.png)
+
 ---
 
 ## Key Insights
@@ -37,8 +39,6 @@ PaiMem formulates long-term memory reading as **query-conditioned selection of c
 - **Preserve source information; defer evidence composition**: Retain conversation details and provenance, determining their evidential role at query time to limit information loss from early compression.
 - **Decouple retrieval and assessment granularity**: Locate information through fine-grained chunks, while assessing relevance and selecting evidence using context-enriched representations.
 - **Account for both relevance and complementarity**: Assess candidate relevance through reranking, then select complementary evidence using MemPursuit’s query-reconstruction residual as a proxy for uncovered information.
-
-![PaiMem merges dense and BM25 results with RRF, reranks passages in context, and uses MemPursuit to select complementary evidence.](docs/assets/diagrams/search-pipeline.en.png)
 
 SIRA query expansion, NEAR residual retrieval, role filtering, conflict-evidence checks, and long-question processing are optional. Search returns evidence; answer generation and judging are part of the separate evaluation workflow. See [strategy documentation](docs/configuration.md#algorithm-documentation).
 
@@ -121,9 +121,9 @@ Both runs used `BAAI/bge-small-en-v1.5` for embeddings and `top_k=100`, and retu
 
 The quick-start profile uses `text-embedding-v4`. See [evaluation profiles](docs/evaluation.md#reported-results-and-evaluation-profiles) for local embedding settings, and the [evaluation guide](docs/evaluation.md) for data preparation, recall and end-to-end commands, and resume behavior.
 
-### How PaiMem was tuned offline
+### Harness RSI
 
-Our offline recursive self-improvement (RSI) loop tests one change at a time, screens candidates by evidence recall and returned text length, and selects the final pipeline through end-to-end evaluation. This procedure draws on [ModularRSI](https://arxiv.org/abs/2609.14857); see the [technical report](https://vikotse.github.io/PaiMem/report/#section-6) for the process and examples.
+Harness RSI iteratively improves retrieval strategies through parameter search, module reordering, and local strategy code edits. An agent proposes one change at a time, screens candidate strategies by evidence recall and returned text length, and selects the final pipeline based on end-to-end question-answering performance. This procedure draws on [ModularRSI](https://arxiv.org/abs/2609.14857); see the [technical report](https://vikotse.github.io/PaiMem/report/#section-6) for the process and examples.
 
 ### Efficiency
 
@@ -179,7 +179,7 @@ These results report mean request latency for this configuration and sample. Sea
 | [MemPursuit — Recall What is Missing: Composing Evidence from Long-Term Agent Memory](https://github.com/FengQi-HITSZ/MemPursuit) | Adapted fixed-budget NumPy evidence selection |
 | [SIRA](https://github.com/facebookresearch/sira) · [Paper](https://arxiv.org/abs/2605.06647) | Query expansion, DF filtering, and lexical augmentation |
 | [NEAR: Neighborhood-Aware Residuals for Memory Retrieval](https://arxiv.org/abs/2610.13314) | Optional neighborhood-residual scoring |
-| [MemReranker](https://huggingface.co/IAAR-Shanghai/MemReranker-4B) · [Paper](https://arxiv.org/abs/2605.06132) | Optional memory reranking model |
+| [MemReranker](https://huggingface.co/IAAR-Shanghai/MemReranker-4B) · [Paper](https://arxiv.org/abs/2605.06132) | Memory reranking model used by the default profile |
 | [Agent Memory Leaderboard](https://github.com/AML-memory/agent-memory-leaderboard) | Evaluation protocol and external answer/judge pipelines |
 
 For implementation details, see the [strategy documentation](docs/configuration.md#algorithm-documentation).
